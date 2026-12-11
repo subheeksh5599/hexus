@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "./shadcn-variants.css";
 
+/* Light only: `dark:` utilities apply under a .dark class, never from the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @font-face {
   font-family: "Inter";
   src: url("./assets/inter-latin.woff2") format("woff2");
@@ -113,6 +116,9 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
   }
   html,
   body {
