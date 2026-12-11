@@ -51,7 +51,7 @@ export function VerifyPage({ route }: { route: VerifyRoute }) {
   return (
     <>
       <PageHeader title="Verify" sentence="Read any Morse entry's revisions from Sui and Walrus, with the change each one made." />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-6">
           <Section title="Entry">
             <form
@@ -102,7 +102,7 @@ export function VerifyPage({ route }: { route: VerifyRoute }) {
 
         <Section
           title={name ? <span className="code text-xs">{name}</span> : "Revisions"}
-          action={ours && name ? <a href={`#/posts/${name}`} className="text-sm text-link hover:underline">See the labels</a> : undefined}
+          action={ours && name ? <a href={`#/posts/${name}`} className="shrink-0 text-sm whitespace-nowrap text-link hover:underline">See the labels</a> : undefined}
         >
           {result.down ? (
             <ApiDownNote />

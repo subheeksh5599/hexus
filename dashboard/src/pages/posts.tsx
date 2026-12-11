@@ -36,9 +36,9 @@ export function PostsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[40%] ps-5">Post</TableHead>
-                  <TableHead className="text-end">Revisions</TableHead>
-                  <TableHead className="text-end">Checks paid</TableHead>
-                  <TableHead className="text-end">Reports</TableHead>
+                  <TableHead className="hidden text-end md:table-cell">Revisions</TableHead>
+                  <TableHead className="hidden text-end md:table-cell">Checks paid</TableHead>
+                  <TableHead className="hidden text-end md:table-cell">Reports</TableHead>
                   <TableHead>Live badge</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
@@ -52,9 +52,9 @@ export function PostsPage() {
                       </a>
                       <span className="code block truncate text-xs text-muted-foreground">{p.slug}</span>
                     </TableCell>
-                    <TableCell className="num text-end">{p.revisions}</TableCell>
-                    <TableCell className="num text-end">{p.checks}</TableCell>
-                    <TableCell className="num text-end">{p.reports}</TableCell>
+                    <TableCell className="num hidden text-end md:table-cell">{p.revisions}</TableCell>
+                    <TableCell className="num hidden text-end md:table-cell">{p.checks}</TableCell>
+                    <TableCell className="num hidden text-end md:table-cell">{p.reports}</TableCell>
                     <TableCell>
                       <img src={links.badge(p.slug)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" />
                     </TableCell>

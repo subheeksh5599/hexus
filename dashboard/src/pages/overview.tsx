@@ -66,7 +66,7 @@ export function OverviewPage() {
         />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Section title="Revisions by label, per post">
           <Loadable ready={!!details} error={postsError} skeleton={<div className="grid h-72 place-items-center text-sm text-muted-foreground">Reading revisions…</div>}>
             {chart.length === 0 ? (
@@ -138,7 +138,7 @@ export function OverviewPage() {
         </Section>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Section title="Posts" action={<a href="#/posts" className="flex items-center gap-1 text-sm text-link hover:underline">All posts<ArrowRight className="size-3.5" aria-hidden /></a>}>
           <Loadable ready={!!posts} error={postsError}>
             {posts && posts.length === 0 && <p className="text-sm text-muted-foreground">No backed posts yet.</p>}

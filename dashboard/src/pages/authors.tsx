@@ -42,7 +42,7 @@ function AuthorIndex() {
   return (
     <>
       <PageHeader title="Authors" sentence="An author's record across every post: checks paid, own fixes, and edits made without a check." />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Section title="Look up an author">
           <form
             className="grid gap-2"

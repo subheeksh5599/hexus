@@ -96,7 +96,7 @@ export function WritePage() {
   return (
     <>
       <PageHeader title="Write" sentence="Back a post with USDC on Arc, then it is stored on Walrus as revision 0." />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section title="Post">
           <form
             className="grid gap-5"

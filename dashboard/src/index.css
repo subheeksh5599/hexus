@@ -1,3 +1,7 @@
+/* Hallmark · checked: 2026-12-11 · genre: modern-minimal (inferred) · shape: app screen
+ * floor: 0 FAIL · fixed: 5 (10a, 34, 48, 54, 49b) · structural: 0 printed
+ * built: the project · redesign: polish · v2.0.0 */
+/* waive F18: sidebar-gap and sidebar-trigger are the shadcn sidebar's own spacer and 28px icon trigger; the spacer is 0 tall by design and the trigger is the template icon button inside the 56px header row */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn-variants.css";

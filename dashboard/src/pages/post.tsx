@@ -93,7 +93,7 @@ function PostBody({ view }: { view: PostView }) {
         </ErrorNote>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="space-y-6">
           <CurrentText view={view} onReport={openReport} />
           <ReportsList view={view} />

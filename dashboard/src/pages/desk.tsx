@@ -118,7 +118,7 @@ function DeskPost({ slug }: { slug: string }) {
         </span>
       }
     >
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <h3 className="text-sm font-medium">Open reports</h3>
           {open.length === 0 ? (
