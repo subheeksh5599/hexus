@@ -29,7 +29,9 @@ every revision on Walrus  −  every revision committed on Arc  =  silent edits
 | Demo post `deposit-rules-mxirkhub` | Four revisions, one of each red and green label | [re-read it with no keys](#-see-it-in-one-command) |
 | Backend API | Runs locally (`bun run dev:server`) | [`docs/API.md`](docs/API.md) |
 | End-to-end testnet run | Passing | [`scripts/e2e.ts`](scripts/e2e.ts), receipts [below](#the-demo-post-transaction-by-transaction) |
+| Landing page | Runs locally at `/` | [`site/landing`](site/landing), built by [`scripts/site/reskin.py`](scripts/site/reskin.py) |
 | Dashboard | Runs locally at `/dashboard/` (`bun run build:dashboard`, then `bun run dev:server`) | [`dashboard/`](dashboard) |
+| Browser run with real wallet signatures | Passing: write → report → fix and pay, all through the dashboard | [`scripts/ui_e2e.py`](scripts/ui_e2e.py), post [`tenancy-notice-6ad8d5`](https://explorer.testnet.arc.io/address/0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd) |
 
 ## The 20-second pitch
 
@@ -393,6 +395,8 @@ An earlier deployment without the deposit rule, `0x0E04c238Ffd1dbE933FFf92E39DC3
 | **Total** | | **50** |
 
 The fuzz test runs 256 random sequences by default. The end-to-end testnet run in [`scripts/e2e.ts`](scripts/e2e.ts) is not counted: it spends testnet USDC and passes only if the labels come out `original → paid → dodged → silent`, the reader receives exactly 2.88 USDC, the rejected deposit lands at the burn address and the author record matches.
+
+[`scripts/ui_e2e.py`](scripts/ui_e2e.py) runs the same story through the dashboard in a real Chromium: the author backs a post on the Write page, a reader reports a quote on the post page, the author fixes and pays from the Desk, and the post page must then show revision 1 as `paid`. Every transaction is signed by the dashboard's own wallet code, through a small EIP-1193 provider that relays to [`scripts/ui-signer.ts`](scripts/ui-signer.ts), a test signer bound to 127.0.0.1 that holds the test keys.
 
 ## Project layout
 
