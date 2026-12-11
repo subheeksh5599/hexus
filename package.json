@@ -4,13 +4,14 @@
   "type": "module",
   "scripts": {
     "dev:server": "bun --env-file=.env server/index.ts",
-    "dev:web": "vite web",
-    "build": "vite build web",
     "start": "bun server/index.ts",
     "test": "bun test server",
     "verify": "bun --env-file=.env.example scripts/verify.ts",
     "e2e": "bun --env-file=.env scripts/e2e.ts",
-    "test:contracts": "cd contracts && forge test"
+    "test:contracts": "cd contracts && forge test",
+    "build:dashboard": "cd dashboard && npm install && npm run build",
+    "build:landing": "python3 scripts/site/reskin.py",
+    "build": "bun run build:landing && bun run build:dashboard"
   },
   "dependencies": {
     "@arcadiasystems/morse-sdk": "0.12.0",
