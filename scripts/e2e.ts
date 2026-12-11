@@ -30,6 +30,8 @@ function key(name: string): Hex {
 const deployer = privateKeyToAccount(env("ARC_DEPLOYER_KEY") as Hex);
 const author = privateKeyToAccount(key("E2E_AUTHOR_KEY"));
 const reader = privateKeyToAccount(key("E2E_READER_KEY"));
+const lateReader = privateKeyToAccount(key("E2E_READER2_KEY"));
+const DEPOSIT = parseEther("0.32");
 const wallet = (acct: typeof author) => createWalletClient({ account: acct, chain: arcTestnet, transport: http(arcTestnet.rpcUrls.default.http[0]) });
 
 const log: { step: string; arc?: string; result?: string }[] = [];
@@ -61,7 +63,8 @@ const cfg = await api("/api/config");
 if (!cfg.publicationId) throw new Error("Server has no Morse publication; run scripts/setup-morse.ts");
 
 await topUp(author.address, parseEther("6"));
-await topUp(reader.address, parseEther("0.3"));
+await topUp(reader.address, parseEther("1"));
+await topUp(lateReader.address, parseEther("0.5"));
 
 const slug = `deposit-rules-${Date.now().toString(36)}`;
 const v0: PostContent = {
@@ -86,9 +89,19 @@ const postId = Number((await arc.readContract({ address: HEXUS, abi: hexusAbi, f
 
 // 2. reader reports a wrong number
 const q1 = "3 months of rent";
-const rep1Tx = await call(reader, "fileReport", [BigInt(postId), quoteHash(q1)]);
+const rep1Tx = await call(reader, "fileReport", [BigInt(postId), quoteHash(q1)], DEPOSIT);
 const rep1 = await api("/api/reports", { slug, quote: q1, what: "The cap in most cities is two months, not three.", fix: "2 months of rent", arcTx: rep1Tx });
 log.push({ step: `reader reports “${q1}”`, arc: rep1Tx, result: `report ${rep1.reportId} stored on Walrus (Morse entry ${rep1.entryId})` });
+
+// 2b. a second reader reports the same words: refused, only the first finder can be paid
+let dupRefusal = "";
+try {
+  await call(lateReader, "fileReport", [BigInt(postId), quoteHash(q1)], DEPOSIT);
+} catch (e: any) {
+  dupRefusal = (e.shortMessage ?? e.message).split("\n").find((l: string) => l.includes("AlreadyReported")) ?? e.shortMessage;
+}
+if (!dupRefusal.includes("AlreadyReported")) throw new Error(`duplicate report was not refused: ${dupRefusal}`);
+log.push({ step: `a second reader reports the same words`, result: `refused before sending: ${dupRefusal.trim()}` });
 
 // 3. author fixes it and pays the check in the same Arc transaction
 const readerBefore = await arc.getBalance({ address: reader.address });
@@ -99,12 +112,16 @@ log.push({ step: "author fixes it and pays the check", arc: payTx, result: `read
 
 // 4. reader reports a second line; the author changes it as an "own edit" instead of paying
 const q2 = "within 60 days";
-const rep2Tx = await call(reader, "fileReport", [BigInt(postId), quoteHash(q2)]);
+const rep2Tx = await call(reader, "fileReport", [BigInt(postId), quoteHash(q2)], DEPOSIT);
 const rep2 = await api("/api/reports", { slug, quote: q2, what: "The legal deadline is 30 days after the keys are returned.", fix: "within 30 days", arcTx: rep2Tx });
 log.push({ step: `reader reports “${q2}”`, arc: rep2Tx, result: `report ${rep2.reportId} stored on Walrus` });
+const burnBefore = await arc.getBalance({ address: "0x000000000000000000000000000000000000dEaD" });
+const rejectTx = await call(author, "rejectReport", [BigInt(rep2.reportId), "not an error"]);
+const burned = (await arc.getBalance({ address: "0x000000000000000000000000000000000000dEaD" })) - burnBefore;
+log.push({ step: "author rejects it: “not an error”", arc: rejectTx, result: `reader's ${formatEther(burned)} USDC deposit burned, author gains nothing` });
 const dodgeTx = await call(author, "recordEdit", [BigInt(postId), contentHash(postBytes(v2)), "tidied wording"]);
 const rev2 = await api(`/api/posts/${slug}/revisions`, { ...v2, arcTx: dodgeTx });
-log.push({ step: "author changes the reported line as an own edit, no check", arc: dodgeTx, result: `revision ${rev2.revisionId} on Walrus` });
+log.push({ step: "then changes that same line anyway, as an own edit", arc: dodgeTx, result: `revision ${rev2.revisionId} on Walrus` });
 
 // 5. a revision written straight to Morse with the publisher key, never recorded on Arc
 const morse = await import("../server/morse");
@@ -127,8 +144,20 @@ if (JSON.stringify(labels) !== JSON.stringify(expected)) {
   console.error(`\nFAIL: expected ${expected.join(",")} got ${labels.join(",")}`);
   process.exit(1);
 }
-if (readerAfter - readerBefore !== parseEther("2.56")) {
-  console.error("\nFAIL: reader was not paid exactly 2.56 USDC");
+if (readerAfter - readerBefore !== parseEther("2.88")) {
+  console.error("\nFAIL: reader did not receive exactly 2.56 USDC check + 0.32 deposit");
   process.exit(1);
 }
-console.log("\nPASS: original → paid → dodged → silent, reader paid exactly 2.56 USDC");
+if (burned !== DEPOSIT) {
+  console.error("\nFAIL: rejected deposit was not burned");
+  process.exit(1);
+}
+const record = await api(`/api/authors/${author.address}`);
+console.log(`\nAuthor record: ${JSON.stringify(record.total)} · paid ${record.usdcPaid} USDC to ${record.paidToWallets} wallet(s)`);
+const badge = await (await fetch(`${API}/api/badge/${slug}.svg`)).text();
+console.log(`Badge: ${badge.match(/aria-label="([^"]+)"/)?.[1]}  ${API}/api/badge/${slug}.svg`);
+if (record.total.checks !== 1 || record.total.dodged !== 1 || record.total.silent !== 1) {
+  console.error("\nFAIL: author record does not match the post");
+  process.exit(1);
+}
+console.log("\nPASS: original → paid → dodged → silent; duplicate refused; reader got 2.56 + 0.32 back; rejected deposit burned");
