@@ -139,7 +139,9 @@ export async function readRevision(rev: Entry["revisions"][number]): Promise<Uin
   }
 }
 
-export async function suiBalances() {
-  const r = await sui.core.getBalance({ owner: publisherAddress });
-  return r;
+/** The publisher's SUI (gas) and WAL (storage) balances, in whole tokens. */
+export async function suiBalances(): Promise<{ SUI: number; WAL: number }> {
+  const r = await sui.listBalances({ owner: publisherAddress });
+  const pick = (suffix: string) => Number(r.balances.find((b) => b.coinType.endsWith(suffix))?.balance ?? 0) / 1e9;
+  return { SUI: pick("::sui::SUI"), WAL: pick("::wal::WAL") };
 }
