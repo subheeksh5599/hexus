@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build"
+    "build": "tsc -p tsconfig.json && vite build",
+    "check:refusals": "bun scripts/refusals.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

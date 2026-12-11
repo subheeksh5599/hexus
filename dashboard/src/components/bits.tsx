@@ -54,7 +54,7 @@ export function Loadable({
 }) {
   const down = useStore((s) => s.down)
   if (ready) return <>{children}</>
-  if (down) return <ApiDownNote />
+  if (down) return <p className="text-sm text-muted-foreground">Not read: the Hexus API is not answering.</p>
   if (error) return <ErrorNote>{error}</ErrorNote>
   return <>{skeleton ?? <Reading />}</>
 }
@@ -116,7 +116,7 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
 
 export function CopyLine({ text, className }: { text: string; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-2 rounded-lg border bg-muted/60 py-1 ps-3 pe-1", className)}>
+    <div className={cn("flex w-full min-w-0 items-center gap-2 rounded-lg border bg-muted/60 py-1 ps-3 pe-1", className)}>
       <code className="code min-w-0 flex-1 overflow-x-auto text-xs whitespace-nowrap">{text}</code>
       <CopyButton text={text} />
     </div>
@@ -187,7 +187,7 @@ export function Section({ title, action, children, className }: { title: ReactNo
         <h2 className="text-sm font-medium">{title}</h2>
         {action}
       </div>
-      <div className="p-5">{children}</div>
+      <div className="min-w-0 p-5">{children}</div>
     </section>
   )
 }

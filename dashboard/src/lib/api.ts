@@ -134,19 +134,15 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiDown("The Hexus API is not answering")
   }
-  if (r.status === 502 || r.status === 503 || r.status === 504) {
-    const text = await r.text().catch(() => "")
-    let msg = ""
-    try {
-      msg = JSON.parse(text).error ?? ""
-    } catch {
-      msg = ""
-    }
-    if (!msg) throw new ApiDown("The Hexus API is not answering")
-    throw new Error(msg)
+  const text = await r.text().catch(() => "")
+  let j: any
+  try {
+    j = JSON.parse(text)
+  } catch {
+    // The Hexus API always answers JSON; anything else is a proxy or static host without it.
+    throw new ApiDown("The Hexus API is not answering")
   }
-  const j = await r.json().catch(() => ({ error: `Server answered ${r.status}` }))
-  if (!r.ok) throw new Error(j.error ?? `Server answered ${r.status}`)
+  if (!r.ok) throw new Error(j?.error ?? `Server answered ${r.status}`)
   return j as T
 }
 
@@ -256,11 +252,19 @@ export function startPolling() {
   const s = useStore.getState()
   void s.refresh()
   void s.loadPosts()
-  setInterval(() => {
+  const tick = async () => {
+    const wasDown = useStore.getState().down
+    await useStore.getState().refresh()
     const st = useStore.getState()
-    void st.refresh()
-    if (st.down) void st.loadPosts()
-  }, 30_000)
+    if (wasDown && !st.down) {
+      // Back up: re-read whatever failed while it was away.
+      void st.loadPosts()
+      for (const [slug, slot] of Object.entries(st.postBySlug)) if (!slot.data) void st.loadPost(slug, true)
+      for (const [a, slot] of Object.entries(st.authorByAddress)) if (!slot.data) void st.loadAuthor(a, true)
+    }
+    setTimeout(tick, st.down ? 5_000 : 30_000)
+  }
+  setTimeout(tick, 30_000)
 }
 
 /** Backed posts only: entries from older test deployments are hidden. */

@@ -69,23 +69,51 @@ function AuthorIndex() {
         </Section>
         <Section title="Authors with backed posts">
           <Loadable ready={!!authors}>
-            {authors && authors.length === 0 && <p className="text-sm text-muted-foreground">No backed posts yet.</p>}
-            <ul className="divide-y">
-              {authors?.map(([a, n]) => (
-                <li key={a} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <a href={`#/authors/${a}`} className="code text-sm hover:underline">
-                    {short(a, 8, 6)}
-                  </a>
-                  <span className="num text-sm text-muted-foreground">
-                    {n} post{n === 1 ? "" : "s"}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {authors && authors.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No backed posts yet.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Author</TableHead>
+                    <TableHead className="text-end">Posts</TableHead>
+                    <TableHead className="text-end">Checks paid</TableHead>
+                    <TableHead className="text-end">Without a check</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {authors?.map(([a, n]) => (
+                    <AuthorRow key={a} address={a} posts={n} />
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </Loadable>
         </Section>
       </div>
     </>
+  )
+}
+
+function AuthorRow({ address, posts }: { address: string; posts: number }) {
+  const slot = useStore((s) => s.authorByAddress[address])
+  const loadAuthor = useStore((s) => s.loadAuthor)
+  useEffect(() => {
+    void loadAuthor(address)
+  }, [address, loadAuthor])
+  const t = slot?.data?.total
+  const unpaid = t ? t.dodged + t.silent : null
+  return (
+    <TableRow className="cursor-pointer" onClick={() => (location.hash = `#/authors/${address}`)}>
+      <TableCell className="py-3">
+        <a href={`#/authors/${address}`} className="code text-sm hover:underline" onClick={(e) => e.stopPropagation()}>
+          {short(address, 8, 6)}
+        </a>
+      </TableCell>
+      <TableCell className="num text-end">{posts}</TableCell>
+      <TableCell className="num text-end">{t ? count(t.checks) : "—"}</TableCell>
+      <TableCell className={unpaid ? "num text-end text-unpaid" : "num text-end"}>{count(unpaid)}</TableCell>
+    </TableRow>
   )
 }
 
@@ -158,7 +186,7 @@ function BadgeEmbed({ slugs }: { slugs: string[] }) {
   const snippet = `<a href="${location.origin}/p/${slug}"><img src="${url}" alt="Hexus corrections record" height="20"></a>`
   return (
     <Section title="Embed a live badge">
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {slugs.length > 1 && (
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Post">
             {slugs.map((s) => (

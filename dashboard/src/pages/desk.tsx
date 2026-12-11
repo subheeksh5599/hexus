@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ErrorNote, Loadable, PageHeader, Section, StatusChip, TxLink } from "@/components/bits"
 import { NeedWallet, OutcomeLine } from "@/components/wallet-ui"
-import { post as postJson, usdc, useStore, type PostView, type ReportView } from "@/lib/api"
+import { post as postJson, usdc, useBackedPosts, useStore, type PostView, type ReportView } from "@/lib/api"
 import { useAction } from "@/lib/actions"
 import { send, useWallet } from "@/lib/wallet"
 
@@ -22,7 +22,40 @@ export function DeskPage() {
       <NeedWallet why="see the posts you backed">
         <DeskBody />
       </NeedWallet>
+      <OpenQueue />
     </>
+  )
+}
+
+/** Every open report on every backed post: public, so anyone can see who is waiting. */
+function OpenQueue() {
+  const posts = useBackedPosts()
+  const bySlug = useStore((s) => s.postBySlug)
+  const views = posts?.map((p) => bySlug[p.slug]?.data ?? null)
+  const ready = !!views && views.every(Boolean)
+  const open = ready ? (views as PostView[]).flatMap((v) => v.reports.filter((r) => r.status === "open").map((r) => ({ v, r }))) : []
+  return (
+    <Section title="Waiting on an author, every post" className="mt-6">
+      <Loadable ready={ready}>
+        {open.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No report is waiting for an answer right now. Readers report words from a post page.</p>
+        ) : (
+          <ul className="divide-y">
+            {open.map(({ v, r }) => (
+              <li key={`${v.slug}-${r.reportId}`} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <a href={`#/posts/${v.slug}`} className="code block truncate text-xs text-muted-foreground hover:underline">
+                    {v.slug}
+                  </a>
+                  <p className="truncate text-sm">{r.quote ? `“${r.quote}”` : `Report ${r.reportId}`}</p>
+                </div>
+                <TxLink hash={r.tx} label="filed" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Loadable>
+    </Section>
   )
 }
 

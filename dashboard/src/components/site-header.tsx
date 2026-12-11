@@ -2,8 +2,20 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { ConnectButton, WalletErrorBar } from "@/components/wallet-ui"
 import { NAV } from "@/components/app-sidebar"
-import { useStore } from "@/lib/api"
+import { START_COMMAND, short, useStore } from "@/lib/api"
 import type { Route } from "@/lib/router"
+
+function ApiDownBar() {
+  const down = useStore((s) => s.down)
+  if (!down) return null
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-unpaid-soft px-4 py-2 text-sm text-unpaid md:px-6">
+      <span>The Hexus API is not answering. Start it from the repository root:</span>
+      <code className="code rounded bg-card px-2 py-0.5 text-xs text-foreground">{START_COMMAND}</code>
+      <span className="text-xs">This page reads again on its own.</span>
+    </div>
+  )
+}
 
 function ChainState() {
   const health = useStore((s) => s.health)
@@ -34,7 +46,7 @@ export function SiteHeader({ route }: { route: Route }) {
               <span className="text-muted-foreground" aria-hidden>
                 /
               </span>
-              <span className="code truncate text-xs">{sub}</span>
+              <span className="code truncate text-xs" title={sub}>{route.page === "authors" && sub ? short(sub, 6, 4) : sub}</span>
             </>
           ) : (
             <span className="font-medium">{page}</span>
@@ -45,6 +57,7 @@ export function SiteHeader({ route }: { route: Route }) {
           <ConnectButton />
         </div>
       </header>
+      <ApiDownBar />
       <WalletErrorBar />
     </div>
   )

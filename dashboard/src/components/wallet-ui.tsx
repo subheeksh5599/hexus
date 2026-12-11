@@ -120,11 +120,12 @@ export function WalletErrorBar() {
 }
 
 /** Wraps a write form: says what is missing (a wallet, the right network) instead of a dead button. */
-export function NeedWallet({ children, why }: { children: ReactNode; why: string }) {
+export function NeedWallet({ children, why, bare = false }: { children: ReactNode; why: string; bare?: boolean }) {
   const w = useWallet()
+  const box = bare ? "" : "rounded-xl border border-dashed bg-card p-6"
   if (!w.address)
     return (
-      <div className="rounded-xl border border-dashed bg-card p-6">
+      <div className={box}>
         <p className="text-sm font-medium">Connect a wallet to {why}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {w.wallets.length
@@ -139,7 +140,7 @@ export function NeedWallet({ children, why }: { children: ReactNode; why: string
     )
   if (w.chainId !== CHAIN_ID)
     return (
-      <div className="rounded-xl border border-dashed bg-card p-6">
+      <div className={box}>
         <p className="text-sm font-medium">Your wallet is on another network</p>
         <p className="mt-1 text-sm text-muted-foreground">Hexus runs on Arc testnet, chain 5042002.</p>
         <Button className="mt-4" onClick={() => switchChain().catch((e) => setWalletError(explainError(e)))}>

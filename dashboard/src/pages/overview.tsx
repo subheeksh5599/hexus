@@ -27,10 +27,13 @@ function useBackedDetails(): PostView[] | null {
 
 export function OverviewPage() {
   const health = useStore((s) => s.health)
+  const config = useStore((s) => s.config)
   const healthError = useStore((s) => s.healthError)
   const posts = useBackedPosts()
   const postsError = useStore((s) => s.postsError)
   const details = useBackedDetails()
+  const down = useStore((s) => s.down)
+  const waiting = down ? "Not read" : "Reading…"
 
   const totals = details
     ? {
@@ -53,13 +56,13 @@ export function OverviewPage() {
       <PageHeader title="Overview" sentence="What Arc and Walrus say right now about every backed post." />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Checks paid" value={health?.arc.checks != null ? count(health.arc.checks) : null} hint={health ? `${usdc((health.arc.checks ?? 0) * 2.56)} USDC to readers` : "Reading…"} />
+        <Stat label="Checks paid" value={health?.arc.checks != null ? count(health.arc.checks) : null} hint={health && config ? `${usdc((health.arc.checks ?? 0) * config.check)} USDC to readers` : waiting} />
         <Stat label="Events on Arc" value={health?.arc.events != null ? count(health.arc.events) : null} hint="Backings, reports, checks, edits" />
-        <Stat label="Open reports" value={totals ? count(totals.open) : null} hint={totals ? "Waiting for an author" : "Reading…"} />
+        <Stat label="Open reports" value={totals ? count(totals.open) : null} hint={totals ? "Waiting for an author" : waiting} />
         <Stat
           label="Edits without a check"
           value={totals ? <span className={totals.unpaid ? "text-unpaid" : undefined}>{count(totals.unpaid)}</span> : null}
-          hint={totals ? "Dodged or silent, shown in red" : "Reading…"}
+          hint={totals ? "Dodged or silent, shown in red" : waiting}
         />
       </div>
 
@@ -70,7 +73,7 @@ export function OverviewPage() {
               <p className="text-sm text-muted-foreground">No backed posts yet.</p>
             ) : (
               <>
-                <div className="h-72">
+                <div style={{ height: Math.max(180, chart.length * 64 + 48) }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chart} layout="vertical" margin={{ left: 8, right: 16, top: 4, bottom: 4 }} barSize={20}>
                       <CartesianGrid horizontal={false} stroke="var(--border)" />

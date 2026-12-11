@@ -98,7 +98,7 @@ function PostBody({ view }: { view: PostView }) {
           <CurrentText view={view} onReport={openReport} />
           <ReportsList view={view} />
         </div>
-        <div className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:overscroll-contain">
+        <div className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-px">
           <Timeline view={view} />
           <FundPanel view={view} />
         </div>
@@ -432,7 +432,7 @@ function FundPanel({ view }: { view: PostView }) {
       </p>
       {view.backed && view.postId !== null && (
         <div className="mt-4 border-t pt-4">
-          <NeedWallet why="add to this fund">
+          <NeedWallet why="add to this fund" bare>
             <form
               className="flex items-end gap-2"
               onSubmit={(e) => {
@@ -593,7 +593,7 @@ function ReportDialog({
             <FieldLabel htmlFor="r-fix">Suggested fix, optional</FieldLabel>
             <Input id="r-fix" value={fix} onChange={(e) => setFix(e.target.value)} />
           </div>
-          <NeedWallet why="file a report">
+          <NeedWallet why="file a report" bare>
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={submit} disabled={!!act.stage || !!why}>
                 <Flag aria-hidden />

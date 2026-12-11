@@ -165,7 +165,7 @@ export function WritePage() {
                     backPost mined <TxLink hash={done.sent.hash} />
                   </p>
                 ) : (
-                  <NeedWallet why="back a post">
+                  <NeedWallet why="back a post" bare>
                     <div className="grid gap-2">
                       <Button onClick={submit} disabled={!!act.stage || !!why}>
                         Sign backPost with {Number.isFinite(fundN) ? fundN.toFixed(2) : "—"} USDC

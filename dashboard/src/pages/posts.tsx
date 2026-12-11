@@ -35,7 +35,7 @@ export function PostsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-5">Post</TableHead>
+                  <TableHead className="w-[40%] ps-5">Post</TableHead>
                   <TableHead className="text-end">Revisions</TableHead>
                   <TableHead className="text-end">Checks paid</TableHead>
                   <TableHead className="text-end">Reports</TableHead>
@@ -46,7 +46,7 @@ export function PostsPage() {
               <TableBody>
                 {posts?.map((p) => (
                   <TableRow key={p.slug} className="cursor-pointer" onClick={() => (location.hash = `#/posts/${p.slug}`)}>
-                    <TableCell className="max-w-0 ps-5 py-3">
+                    <TableCell className="max-w-96 ps-5 py-3">
                       <a href={`#/posts/${p.slug}`} className="block truncate font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                         {p.title}
                       </a>
@@ -56,7 +56,7 @@ export function PostsPage() {
                     <TableCell className="num text-end">{p.checks}</TableCell>
                     <TableCell className="num text-end">{p.reports}</TableCell>
                     <TableCell>
-                      <img src={links.badge(p.slug)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" loading="lazy" />
+                      <img src={links.badge(p.slug)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" />
                     </TableCell>
                     <TableCell>
                       <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
