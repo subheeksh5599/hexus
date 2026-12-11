@@ -116,6 +116,19 @@ def favicon() -> None:
     (ART / "favicon.svg").write_text(FAVICON.format(hex=hx))
 
 
+def og() -> None:
+    """Social preview: the mark and the headline."""
+    w, h = 1200, 630
+    im = Image.new("RGB", (w, h), INK)
+    d = ImageDraw.Draw(im)
+    draw_mark(d, 140, 150, 60, PAPER, GREEN)
+    d.text((80, 290), "Mistakes get paid.", font=font(76), fill=PAPER)
+    d.text((80, 380), "Silent edits show.", font=font(76), fill="#f87171")
+    d.text((80, 520), "Paid corrections for posts stored on Walrus, checks in USDC on Arc", font=font(30),
+           fill="#a1a1aa")
+    save(im, "meta/og.png")
+
+
 # ---------------------------------------------------------------- tiles
 def tile(path: str, size: int, bg: str, glyph: str, fg: str = "white") -> None:
     im = Image.new("RGB", (size, size), bg)
@@ -285,6 +298,8 @@ def main() -> None:
     for name, s in (("meta/apple-touch-icon.png", 180), ("meta/android-chrome-192x192.png", 192),
                     ("meta/android-chrome-512x512.png", 512)):
         save(mark_png(s, rounded=False), name)
+    mark_png(256).save(ART / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    og()
     # role tiles (replace portraits)
     hexus_tile("team/hexus.jpeg", 460)
     tile("team/reader.jpg", 460, GREEN_DARK, "R")
