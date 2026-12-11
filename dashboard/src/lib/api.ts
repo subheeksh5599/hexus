@@ -1,85 +1,296 @@
+// Typed client for the Hexus API and the one store every page reads from.
+import { create } from "zustand"
+
+export type Label = "original" | "paid" | "own-fix" | "dodged" | "silent" | "unreadable"
+export type Hash = `0x${string}`
+
 export interface Config {
-  hexus: `0x${string}` | null;
-  chainId: number;
-  arcExplorer: string;
-  suiExplorer: string;
-  walrusAggregator: string;
-  publicationId: string | null;
-  publisher: string;
-  check: number;
+  hexus: Hash | null
+  chainId: number
+  arcExplorer: string
+  suiExplorer: string
+  walrusAggregator: string
+  publicationId: string | null
+  morseSlug: string | null
+  publisher: string
+  check: number
+  deposit: number
+}
+
+export interface Health {
+  arc: { contract: string | null; head: string | null; events: number | null; checks: number | null }
+  morse: { publicationId: string | null; publisher: string; sui: number | null; wal: number | null }
+  ready: boolean
 }
 
 export interface PostSummary {
-  slug: string;
-  entryId: number;
-  title: string;
-  excerpt: string;
-  revisions: number;
-  backed: boolean;
-  checks: number;
-  reports: number;
+  slug: string
+  entryId: number
+  title: string
+  excerpt: string
+  revisions: number
+  backed: boolean
+  checks: number
+  reports: number
 }
 
 export interface Rev {
-  index: number;
-  hash: string | null;
-  blobObjectId: string;
-  suiAuthor: string;
-  title: string | null;
-  body: string | null;
-  label: "original" | "paid" | "own-fix" | "dodged" | "silent" | "unreadable";
-  text: string;
-  arc: { tx: string; checkNumber?: number; reporter?: string; reportId?: number } | null;
-  reportIds: number[];
-  diff: { op: "add" | "del"; text: string }[];
+  index: number
+  hash: string | null
+  blobObjectId: string
+  suiAuthor: string
+  title: string | null
+  body: string | null
+  label: Label
+  text: string
+  arc: { tx: string; checkNumber?: number; reporter?: string; reportId?: number } | null
+  reportIds: number[]
+  diff: { op: "add" | "del"; text: string }[]
 }
 
 export interface ReportView {
-  reportId: number;
-  reporter: string;
-  tx: string;
-  status: "open" | "paid" | "rejected";
-  quote: string | null;
-  what: string | null;
-  fix: string | null;
-  stored: boolean;
-  morseEntryId: number | null;
-  check: { number: number; tx: string; amount: number } | null;
-  rejected: { reason: string; tx: string } | null;
+  reportId: number
+  reporter: string
+  tx: string
+  status: "open" | "paid" | "rejected"
+  quote: string | null
+  what: string | null
+  fix: string | null
+  stored: boolean
+  morseEntryId: number | null
+  check: { number: number; tx: string; amount: number } | null
+  rejected: { reason: string; tx: string } | null
+}
+
+export type ActivityKind = "backed" | "fund" | "withdrawn" | "report" | "check" | "rejected" | "edit"
+export interface Activity {
+  kind: ActivityKind
+  tx: string
+  amount?: number
 }
 
 export interface PostView {
-  slug: string;
-  publicationId: string;
-  collection: string;
-  entryId: number;
-  morseRef: `0x${string}`;
-  backed: boolean;
-  postId: number | null;
-  author: string | null;
-  fund: number;
-  checksPaid: number;
-  openReports: number;
-  current: { title: string | null; body: string | null; index: number } | null;
-  revisions: Rev[];
-  pending: { tx: string; kind: string; contentHash: string }[];
-  reports: ReportView[];
+  slug: string
+  publicationId: string
+  collection: string
+  entryId: number
+  morseRef: Hash
+  backed: boolean
+  postId: number | null
+  author: string | null
+  fund: number
+  checksPaid: number
+  openReports: number
+  current: { title: string | null; body: string | null; index: number } | null
+  revisions: Rev[]
+  pending: { tx: string; kind: string; contentHash: string }[]
+  reports: ReportView[]
+  activity: Activity[]
+}
+
+export interface AuthorView {
+  address: string
+  posts: {
+    slug: string
+    title: string
+    fund: number
+    checks: number
+    ownFixes: number
+    dodged: number
+    silent: number
+    openReports: number
+    rejected: number
+  }[]
+  total: { checks: number; ownFixes: number; dodged: number; silent: number; openReports: number; rejected: number }
+  paidToWallets: number
+  usdcPaid: number
 }
 
 export interface TrackView {
-  publicationId: string;
-  collection: string;
-  entryId: number;
-  name: string;
-  publicHead: number | null;
-  revisions: { index: number; hash: string | null; suiAuthor: string; blobObjectId: string; title: string | null; body: string | null; readable: boolean; diff: { op: "add" | "del"; text: string }[] }[];
+  publicationId: string
+  collection: string
+  entryId: number
+  name: string
+  publicHead: number | null
+  revisions: {
+    index: number
+    hash: string | null
+    suiAuthor: string
+    blobObjectId: string
+    title: string | null
+    body: string | null
+    readable: boolean
+    diff: { op: "add" | "del"; text: string }[]
+  }[]
 }
+
+/** The server could not be reached at all (as opposed to answering with an error). */
+export class ApiDown extends Error {}
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(path, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
-  const j = await r.json().catch(() => ({ error: `Server answered ${r.status}` }));
-  if (!r.ok) throw new Error(j.error ?? `Server answered ${r.status}`);
-  return j as T;
+  let r: Response
+  try {
+    r = await fetch(path, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } })
+  } catch {
+    throw new ApiDown("The Hexus API is not answering")
+  }
+  if (r.status === 502 || r.status === 503 || r.status === 504) {
+    const text = await r.text().catch(() => "")
+    let msg = ""
+    try {
+      msg = JSON.parse(text).error ?? ""
+    } catch {
+      msg = ""
+    }
+    if (!msg) throw new ApiDown("The Hexus API is not answering")
+    throw new Error(msg)
+  }
+  const j = await r.json().catch(() => ({ error: `Server answered ${r.status}` }))
+  if (!r.ok) throw new Error(j.error ?? `Server answered ${r.status}`)
+  return j as T
 }
 
-export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
+export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) })
+
+type Slot<T> = { data: T | null; error: string; loading: boolean }
+const empty = <T,>(): Slot<T> => ({ data: null, error: "", loading: false })
+
+interface Store {
+  down: boolean
+  config: Config | null
+  health: Health | null
+  healthError: string
+  posts: PostSummary[] | null
+  postsError: string
+  postBySlug: Record<string, Slot<PostView>>
+  authorByAddress: Record<string, Slot<AuthorView>>
+  refresh: () => Promise<void>
+  loadPosts: () => Promise<void>
+  loadPost: (slug: string, force?: boolean) => Promise<PostView | null>
+  loadAuthor: (address: string, force?: boolean) => Promise<void>
+  /** Re-read everything a write may have changed. */
+  afterWrite: (slug?: string, author?: string | null) => Promise<void>
+}
+
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+export const useStore = create<Store>((set, get) => ({
+  down: false,
+  config: null,
+  health: null,
+  healthError: "",
+  posts: null,
+  postsError: "",
+  postBySlug: {},
+  authorByAddress: {},
+
+  refresh: async () => {
+    const [config, health] = await Promise.allSettled([api<Config>("/api/config"), api<Health>("/api/health")])
+    const down = [config, health].some((r) => r.status === "rejected" && r.reason instanceof ApiDown)
+    set({
+      down,
+      config: config.status === "fulfilled" ? config.value : get().config,
+      health: health.status === "fulfilled" ? health.value : get().health,
+      healthError: health.status === "rejected" ? msg(health.reason) : "",
+    })
+  },
+
+  loadPosts: async () => {
+    try {
+      const posts = await api<PostSummary[]>("/api/posts")
+      set({ posts, postsError: "", down: false })
+      // Overview and Desk need each backed post's detail; read them in the background.
+      for (const p of posts.filter((p) => p.backed)) void get().loadPost(p.slug)
+    } catch (e) {
+      set({ postsError: msg(e), down: e instanceof ApiDown || get().down })
+    }
+  },
+
+  loadPost: async (slug, force = false) => {
+    const cur = get().postBySlug[slug]
+    if (cur?.loading || (cur?.data && !force)) return cur?.data ?? null
+    set((s) => ({ postBySlug: { ...s.postBySlug, [slug]: { ...(cur ?? empty<PostView>()), loading: true } } }))
+    try {
+      const data = await api<PostView>(`/api/posts/${encodeURIComponent(slug)}`)
+      set((s) => ({ postBySlug: { ...s.postBySlug, [slug]: { data, error: "", loading: false } } }))
+      return data
+    } catch (e) {
+      set((s) => ({
+        down: e instanceof ApiDown || s.down,
+        postBySlug: { ...s.postBySlug, [slug]: { data: cur?.data ?? null, error: msg(e), loading: false } },
+      }))
+      return null
+    }
+  },
+
+  loadAuthor: async (address, force = false) => {
+    const key = address.toLowerCase()
+    const cur = get().authorByAddress[key]
+    if (cur?.loading || (cur?.data && !force)) return
+    set((s) => ({ authorByAddress: { ...s.authorByAddress, [key]: { ...(cur ?? empty<AuthorView>()), loading: true } } }))
+    try {
+      const data = await api<AuthorView>(`/api/authors/${key}`)
+      set((s) => ({ authorByAddress: { ...s.authorByAddress, [key]: { data, error: "", loading: false } } }))
+    } catch (e) {
+      set((s) => ({
+        down: e instanceof ApiDown || s.down,
+        authorByAddress: { ...s.authorByAddress, [key]: { data: cur?.data ?? null, error: msg(e), loading: false } },
+      }))
+    }
+  },
+
+  afterWrite: async (slug, author) => {
+    await Promise.all([
+      get().refresh(),
+      get().loadPosts(),
+      slug ? get().loadPost(slug, true) : Promise.resolve(null),
+      author ? get().loadAuthor(author, true) : Promise.resolve(),
+    ])
+  },
+}))
+
+let polling = false
+export function startPolling() {
+  if (polling) return
+  polling = true
+  const s = useStore.getState()
+  void s.refresh()
+  void s.loadPosts()
+  setInterval(() => {
+    const st = useStore.getState()
+    void st.refresh()
+    if (st.down) void st.loadPosts()
+  }, 30_000)
+}
+
+/** Backed posts only: entries from older test deployments are hidden. */
+export function useBackedPosts(): PostSummary[] | null {
+  const posts = useStore((s) => s.posts)
+  return posts ? posts.filter((p) => p.backed) : null
+}
+
+// ------------------------------------------------------------------ formatting and links
+
+export const usdc = (x: number | null | undefined) =>
+  x === null || x === undefined || Number.isNaN(x) ? "—" : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export const count = (x: number | null | undefined) => (x === null || x === undefined ? "—" : x.toLocaleString("en-US"))
+
+export const short = (h: string | null | undefined, head = 6, tail = 4) =>
+  !h ? "—" : h.length <= head + tail + 2 ? h : `${h.slice(0, head + 2)}…${h.slice(-tail)}`
+
+const ARC = "https://explorer.testnet.arc.io"
+const SUI = "https://suiscan.xyz/testnet"
+const WALRUS = "https://aggregator.walrus-testnet.walrus.space"
+
+export const links = {
+  tx: (h: string) => `${useStore.getState().config?.arcExplorer ?? ARC}/tx/${h}`,
+  address: (a: string) => `${useStore.getState().config?.arcExplorer ?? ARC}/address/${a}`,
+  suiObject: (id: string) => `${useStore.getState().config?.suiExplorer ?? SUI}/object/${id}`,
+  suiTx: (d: string) => `${useStore.getState().config?.suiExplorer ?? SUI}/tx/${d}`,
+  walrusByObject: (id: string) => `${useStore.getState().config?.walrusAggregator ?? WALRUS}/v1/blobs/by-object-id/${id}`,
+  walrusBlob: (blobId: string) => `${useStore.getState().config?.walrusAggregator ?? WALRUS}/v1/blobs/${blobId}`,
+  badge: (slug: string) => `/api/badge/${encodeURIComponent(slug)}.svg`,
+}
+
+export const START_COMMAND = "cd hexus && bun run dev:server"
