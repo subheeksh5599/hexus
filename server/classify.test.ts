@@ -67,6 +67,22 @@ group("classify", () => {
     expect(rows[1].result.label).toBe("dodged");
   });
 
+  test("rejecting a report and then removing the quoted text is still dodged", () => {
+    const rejected: ArcEvent = { kind: "rejected", order: 3, tx, postId: 0, reportId: 0, reason: "not an error" };
+    const edit: ArcEvent = { kind: "edit", order: 4, tx, postId: 0, contentHash: v1.hash!, note: "tidy" };
+    const { rows } = classify([v0, v1], [backed, report0, rejected, edit], reports);
+    expect(rows[1].result).toEqual({ label: "dodged", arc: edit as any, reportIds: [0] });
+  });
+
+  test("rejecting a report and keeping the text is not flagged", () => {
+    const rejected: ArcEvent = { kind: "rejected", order: 3, tx, postId: 0, reportId: 0, reason: "not an error" };
+    const edit: ArcEvent = { kind: "edit", order: 4, tx, postId: 0, contentHash: v2.hash!, note: "date" };
+    const v2keep = rev(1, "Rent", "The deposit is 3 months of rent.\nPay by the 1st.");
+    const e2: ArcEvent = { ...edit, contentHash: v2keep.hash! } as ArcEvent;
+    const { rows } = classify([v0, v2keep], [backed, report0, rejected, e2], reports);
+    expect(rows[1].result.label).toBe("own-fix");
+  });
+
   test("an own edit recorded BEFORE the report is an honest own fix", () => {
     const edit: ArcEvent = { kind: "edit", order: 2, tx, postId: 0, contentHash: v1.hash!, note: "fix" };
     const late: ArcEvent = { ...(report0 as any), order: 3 };
