@@ -4,5 +4,5 @@
     "strict": true, "jsx": "react-jsx", "skipLibCheck": true, "noEmit": true,
     "types": ["bun", "node"], "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["server", "shared", "web/src", "scripts"]
+  "include": ["server", "shared", "scripts"]
 }
