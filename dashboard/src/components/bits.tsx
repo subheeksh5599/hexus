@@ -9,7 +9,7 @@ export function PageHeader({ title, sentence, actions }: { title: ReactNode; sen
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-medium">{title}</h1>
         {sentence && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{sentence}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
@@ -76,7 +76,7 @@ export function Ext({ href, children, className, title }: { href: string; childr
 
 export function TxLink({ hash, label }: { hash: string; label?: string }) {
   return (
-    <Ext href={links.tx(hash)} className="code text-xs" title={`Arc transaction ${hash}`}>
+    <Ext href={links.tx(hash)} className={label ? "text-xs" : "code text-xs"} title={`Arc transaction ${hash}`}>
       {label ?? short(hash)}
     </Ext>
   )
@@ -174,7 +174,7 @@ export function Stat({ label, value, hint, className }: { label: string; value: 
   return (
     <div className={cn("rounded-xl bg-card p-5 ring-1 ring-foreground/10", className)}>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="num mt-2 text-3xl font-medium tracking-tight">{value ?? <span className="text-muted-foreground">—</span>}</p>
+      <p className="num mt-2 text-3xl font-medium">{value ?? <span className="text-muted-foreground">—</span>}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   )

@@ -24,7 +24,8 @@ import {
   switchChain,
   useWallet,
 } from "@/lib/wallet"
-import { links, short } from "@/lib/api"
+import { links, short, usdc } from "@/lib/api"
+import { formatEther } from "viem"
 import { STAGE_TEXT, type Outcome, type Stage } from "@/lib/actions"
 import { Ext, TxLink } from "@/components/bits"
 import { Spinner } from "@/components/ui/spinner"
@@ -57,7 +58,7 @@ export function ConnectButton() {
         <DropdownMenuTrigger render={<Button size="sm" variant="outline" className="code" />}>
           {w.active?.info.icon ? <img src={w.active.info.icon} alt="" className="size-4 rounded-sm" /> : <Wallet aria-hidden />}
           {short(w.address, 4, 4)}
-          <span className="num hidden text-muted-foreground sm:inline">{fmtUsdc(w.balance)} USDC</span>
+          <span className="num hidden text-muted-foreground sm:inline">{w.balance === null ? "—" : usdc(Number(formatEther(w.balance)))} USDC</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuGroup>
