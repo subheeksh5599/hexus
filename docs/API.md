@@ -5,8 +5,8 @@ Every write needs an Arc transaction first. The browser signs it with the user's
 then sends the tx hash here. The server checks the transaction on Arc. Only then does it write to
 Walrus through Morse. The server never signs on Arc.
 
-Contract: `0x0E04c238Ffd1dbE933FFf92E39DC3F3053142e8B` on Arc testnet (chain 5042002), verified on
-https://explorer.testnet.arc.io/address/0x0E04c238Ffd1dbE933FFf92E39DC3F3053142e8B.
+Contract: `0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd` on Arc testnet (chain 5042002), verified on
+https://explorer.testnet.arc.io/address/0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd.
 ABI: `shared/abi.ts`. Hash helpers: `shared/hexus.ts`. Use them in the browser so the bytes and hashes match the server.
 
 ## Reads
@@ -18,6 +18,10 @@ ABI: `shared/abi.ts`. Hash helpers: `shared/hexus.ts`. Use them in the browser s
 | `GET /api/posts` | `[{ slug, entryId, title, excerpt, revisions, backed, checks, reports }]`, newest first |
 | `GET /api/posts/:slug` | the full post (below) |
 | `GET /api/track?publication=0x…&collection=posts&entry=0` | any Morse entry from any publication: revisions with text and line diffs |
+| `GET /api/authors/:address` | `{ address, posts: [{ slug, title, fund, checks, ownFixes, dodged, silent, openReports, rejected }], total, paidToWallets, usdcPaid }` |
+| `GET /api/badge/:slug.svg` | embeddable SVG, e.g. "hexus · 1 check paid · no silent edits". Green when clean, red when there are dodged or silent edits, grey when the post is not backed. Use `<img src=…>` on any site. |
+
+`/api/posts` also lists Morse entries that are not backed on the current contract (`backed: false`), such as posts from older test deployments. Hide them in lists.
 
 `GET /api/posts/:slug`:
 
@@ -53,7 +57,7 @@ ABI: `shared/abi.ts`. Hash helpers: `shared/hexus.ts`. Use them in the browser s
 | `original` | revision 0, matches the hash committed when the post was backed | neutral |
 | `paid` | matches a `payCheck` commitment: a reader found it and was paid 2.56 USDC | green |
 | `own-fix` | matches a `recordEdit` commitment and touches no unpaid reported text | neutral |
-| `dodged` | recorded as an own edit, but it removed text a reader had already reported, and no check was paid | red |
+| `dodged` | recorded as an own edit, but it removed text a reader had already reported, and no check was paid. This includes reports the author **rejected** and then fixed anyway. | red |
 | `silent` | on Walrus with no commitment on Arc at all | red |
 | `unreadable` | Walrus could not return the bytes (expired/unavailable) | grey |
 
@@ -68,7 +72,11 @@ All amounts are native USDC (18 decimals). Use `parseEther("2.56")`.
 4. `POST /api/posts { slug, title, body, arcTx }` → `{ slug, entryId, suiTx }`.
 
 **Report a mistake (reader)**
-1. `fileReport(postId, quoteHash(quote))`, where `quote` is the exact selected text.
+1. `fileReport(postId, quoteHash(quote))` with `value = 0.32 USDC` exactly (`DEPOSIT`), where `quote` is the exact selected text.
+   - The deposit comes back with the check (the reader receives 2.88 USDC in total).
+   - If the author rejects, the deposit is burned to `0x…dEaD`, so the author gains nothing.
+   - First finder wins. The same quote on the same post reverts with `AlreadyReported(reportId)` while that report is open or paid. Once it is rejected, anyone can report it again.
+   - Before the wallet opens, read `claimByQuote(postId, quoteHash)` (reportId + 1, or 0 if free) to tell the reader “already reported by someone else”.
 2. `POST /api/reports { slug, quote, what, fix?, arcTx }` → `{ reportId, entryId, suiTx }`.
 
 **Fix and pay (author)**
@@ -79,7 +87,7 @@ All amounts are native USDC (18 decimals). Use `parseEther("2.56")`.
 
 **Reject (author)**: `rejectReport(reportId, reason)`. This happens on Arc only, with no POST.
 
-**Fund**: `addFund(postId)` with value (anyone). `withdraw(postId, amount)` is author only and locked while reports are open.
+**Fund**: `addFund(postId)` with value (anyone). `withdraw(postId, amount)` is author only and locked while reports are open. It can never touch report deposits, which are held separately (`heldDeposits`).
 
 Revision POSTs are idempotent. If the Arc step succeeded but the POST failed, send the same POST
 again with the same `arcTx`. `pending` on the post lists the commitments that are still waiting.
@@ -89,5 +97,5 @@ again with the same `arcTx`. `pending` on the post lists the commitments that ar
 Non-2xx responses are `{ "error": "plain sentence" }`. 400 means bad input, 403 means not the
 author, 404 means unknown, 409 means the Arc record disagrees with the text, and 502 means an
 upstream failure. In the browser, call `simulateContract` before sending: it decodes contract
-errors (`NotAuthor`, `FundEmpty`, `ReportNotOpen`, …) before the wallet opens. `web/src/wallet.ts`
+errors (`NotAuthor`, `FundEmpty`, `ReportNotOpen`, `WrongDeposit`, `AlreadyReported`, …) before the wallet opens. `web/src/wallet.ts`
 already does this and maps them to sentences.
