@@ -81,7 +81,7 @@ function PostBody({ view }: { view: PostView }) {
             )}
           </p>
         </div>
-        <img src={links.badge(view.slug)} alt={`Hexus badge for ${view.slug}`} className="h-5" />
+        <img src={links.badge(view.slug, `${view.revisions.length}-${view.checksPaid}-${view.reports.length}`)} alt={`Hexus badge for ${view.slug}`} className="h-5" />
       </div>
 
       <VerdictStrip revisions={view.revisions} paid={tally.paid} unpaid={tally.unpaid} />

@@ -294,7 +294,8 @@ export const links = {
   suiTx: (d: string) => `${useStore.getState().config?.suiExplorer ?? SUI}/tx/${d}`,
   walrusByObject: (id: string) => `${useStore.getState().config?.walrusAggregator ?? WALRUS}/v1/blobs/by-object-id/${id}`,
   walrusBlob: (blobId: string) => `${useStore.getState().config?.walrusAggregator ?? WALRUS}/v1/blobs/${blobId}`,
-  badge: (slug: string) => `/api/badge/${encodeURIComponent(slug)}.svg`,
+  /** `v` changes whenever the post changes, so a cached badge is never stale. */
+  badge: (slug: string, v?: string) => `/api/badge/${encodeURIComponent(slug)}.svg${v ? `?v=${encodeURIComponent(v)}` : ""}`,
 }
 
 export const START_COMMAND = "cd hexus && bun run dev:server"

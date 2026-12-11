@@ -149,7 +149,7 @@ export function OverviewPage() {
                     <span className="block truncate text-sm font-medium">{p.title}</span>
                     <span className="code block truncate text-xs text-muted-foreground">{p.slug}</span>
                   </a>
-                  <img src={links.badge(p.slug)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none shrink-0" />
+                  <img src={links.badge(p.slug, `${p.revisions}-${p.checks}-${p.reports}`)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none shrink-0" />
                 </li>
               ))}
             </ul>

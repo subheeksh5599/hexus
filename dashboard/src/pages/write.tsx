@@ -227,7 +227,7 @@ export function WritePage() {
                     <a href={`#/posts/${p.slug}`} className="code min-w-0 truncate text-xs hover:underline">
                       {p.slug}
                     </a>
-                    <img src={links.badge(p.slug)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" />
+                    <img src={links.badge(p.slug, `${p.revisions}-${p.checks}-${p.reports}`)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" />
                   </li>
                 ))}
               </ul>

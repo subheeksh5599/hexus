@@ -56,7 +56,7 @@ export function PostsPage() {
                     <TableCell className="num hidden text-end md:table-cell">{p.checks}</TableCell>
                     <TableCell className="num hidden text-end md:table-cell">{p.reports}</TableCell>
                     <TableCell>
-                      <img src={links.badge(p.slug)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" />
+                      <img src={links.badge(p.slug, `${p.revisions}-${p.checks}-${p.reports}`)} alt={`Badge for ${p.slug}`} className="h-5 max-w-none" />
                     </TableCell>
                     <TableCell>
                       <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
