@@ -182,6 +182,7 @@ app.get("/api/config", (c) => {
     morseSlug: s?.slug ?? null,
     publisher: morse.publisherAddress,
     check: 2.56,
+    deposit: 0.32,
   });
 });
 
@@ -227,6 +228,61 @@ app.get("/api/posts", async (c) => {
 });
 
 app.get("/api/posts/:slug", async (c) => c.json(await buildPost(c.req.param("slug"))));
+
+type Tally = { checks: number; ownFixes: number; dodged: number; silent: number; openReports: number; rejected: number };
+
+function tally(view: Awaited<ReturnType<typeof buildPost>>): Tally {
+  const n = (l: string) => view.revisions.filter((r) => r.label === l).length;
+  return {
+    checks: n("paid"),
+    ownFixes: n("own-fix"),
+    dodged: n("dodged"),
+    silent: n("silent"),
+    openReports: view.reports.filter((r) => r.status === "open").length,
+    rejected: view.reports.filter((r) => r.status === "rejected").length,
+  };
+}
+
+/** An author's record across every post they backed: what they paid, what they dodged. */
+app.get("/api/authors/:address", async (c) => {
+  const address = c.req.param("address").toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Refusal("Author must be a 0x address");
+  const s = pub();
+  const events = await allEvents();
+  const mine = new Set(events.filter((e) => e.kind === "backed" && e.author.toLowerCase() === address).map((e) => e.postId));
+  const entries = await morse.listEntries(POSTS_COLLECTION);
+  const slugs: string[] = [];
+  for (const e of entries) {
+    const postId = await postIdForRef(morseRef(s.publicationId, POSTS_COLLECTION, e.name));
+    if (postId !== null && mine.has(postId)) slugs.push(e.name);
+  }
+  const posts = await Promise.all(slugs.map((slug) => buildPost(slug)));
+  const rows = posts.map((v) => ({ slug: v.slug, title: v.current?.title ?? v.slug, fund: v.fund, ...tally(v) }));
+  const total = rows.reduce(
+    (a, r) => ({ checks: a.checks + r.checks, ownFixes: a.ownFixes + r.ownFixes, dodged: a.dodged + r.dodged, silent: a.silent + r.silent, openReports: a.openReports + r.openReports, rejected: a.rejected + r.rejected }),
+    { checks: 0, ownFixes: 0, dodged: 0, silent: 0, openReports: 0, rejected: 0 } as Tally,
+  );
+  const paidTo = new Set(events.filter((e) => e.kind === "check" && mine.has(e.postId)).map((e) => (e as any).reporter.toLowerCase()));
+  return c.json({ address, posts: rows, total, paidToWallets: paidTo.size, usdcPaid: Math.round(total.checks * 2.56 * 100) / 100 });
+});
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+
+/** Embeddable badge for any site: live counts read from Arc and Walrus. */
+app.get("/api/badge/:file", async (c) => {
+  const file = c.req.param("file");
+  if (!file.endsWith(".svg")) throw new Refusal("Badge must end in .svg", 404);
+  const view = await buildPost(file.slice(0, -4));
+  const t = tally(view);
+  const bad = t.dodged + t.silent;
+  const right = `${t.checks} check${t.checks === 1 ? "" : "s"} paid · ${bad === 0 ? "no silent edits" : `${bad} unpaid edit${bad === 1 ? "" : "s"}`}`;
+  const left = "hexus";
+  const lw = 46;
+  const rw = Math.round(right.length * 6.4) + 16;
+  const color = !view.backed ? "#8a8a8a" : bad > 0 ? "#c4302b" : "#2f7d4f";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${lw + rw}" height="20" role="img" aria-label="${esc(left)}: ${esc(right)}"><title>${esc(left)}: ${esc(right)}</title><rect width="${lw}" height="20" fill="#1b1b1b"/><rect x="${lw}" width="${rw}" height="20" fill="${color}"/><g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="${lw / 2}" y="14" text-anchor="middle">${left}</text><text x="${lw + rw / 2}" y="14" text-anchor="middle">${esc(right)}</text></g></svg>`;
+  return c.body(svg, 200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "max-age=60" });
+});
 
 /** Any Morse entry, from any publication: revision history with diffs, read from Sui + Walrus. */
 app.get("/api/track", async (c) => {
