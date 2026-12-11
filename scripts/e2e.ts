@@ -98,7 +98,8 @@ let dupRefusal = "";
 try {
   await call(lateReader, "fileReport", [BigInt(postId), quoteHash(q1)], DEPOSIT);
 } catch (e: any) {
-  dupRefusal = (e.shortMessage ?? e.message).split("\n").find((l: string) => l.includes("AlreadyReported")) ?? e.shortMessage;
+  const reverted = e.walk?.((x: any) => x?.data?.errorName);
+  dupRefusal = reverted?.data ? `${reverted.data.errorName}(${(reverted.data.args ?? []).join(", ")})` : String(e.message);
 }
 if (!dupRefusal.includes("AlreadyReported")) throw new Error(`duplicate report was not refused: ${dupRefusal}`);
 log.push({ step: `a second reader reports the same words`, result: `refused before sending: ${dupRefusal.trim()}` });
