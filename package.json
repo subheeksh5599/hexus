@@ -7,7 +7,10 @@
     "dev:web": "vite web",
     "build": "vite build web",
     "start": "bun server/index.ts",
-    "test": "bun test server"
+    "test": "bun test server",
+    "verify": "bun --env-file=.env.example scripts/verify.ts",
+    "e2e": "bun --env-file=.env scripts/e2e.ts",
+    "test:contracts": "cd contracts && forge test"
   },
   "dependencies": {
     "@arcadiasystems/morse-sdk": "0.12.0",
@@ -27,5 +30,7 @@
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
-  }
+  },
+  "license": "MIT",
+  "description": "Paid corrections for posts on Walrus, with every silent edit shown"
 }
