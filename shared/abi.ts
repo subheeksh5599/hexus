@@ -1,4 +1,4 @@
-// Generated from contracts/out by scripts (forge build). Do not edit.
+// Generated from contracts/out by scripts/gen-abi.ts (forge build). Do not edit.
 export const hexusAbi = [
  {
   "type": "function",
