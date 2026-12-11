@@ -144,7 +144,7 @@ function AuthorRecord({ address }: { address: string }) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Post</TableHead>
+                      <TableHead className="w-[40%]">Post</TableHead>
                       <TableHead className="text-end">Fund</TableHead>
                       <TableHead className="text-end">Paid</TableHead>
                       <TableHead className="text-end">Dodged</TableHead>
@@ -155,7 +155,7 @@ function AuthorRecord({ address }: { address: string }) {
                   <TableBody>
                     {a.posts.map((p) => (
                       <TableRow key={p.slug}>
-                        <TableCell className="max-w-0 py-3">
+                        <TableCell className="max-w-96 py-3">
                           <a href={`#/posts/${p.slug}`} className="block truncate font-medium hover:underline">
                             {p.title}
                           </a>
@@ -172,7 +172,11 @@ function AuthorRecord({ address }: { address: string }) {
                 </Table>
               )}
             </Section>
-            {a.posts.length > 0 && <BadgeEmbed slugs={a.posts.map((p) => p.slug)} />}
+            {a.posts.length > 0 && (
+              <BadgeEmbed
+                slugs={[...a.posts].sort((x, y) => y.checks + y.dodged + y.silent - (x.checks + x.dodged + x.silent)).map((p) => p.slug)}
+              />
+            )}
           </div>
         )}
       </Loadable>
