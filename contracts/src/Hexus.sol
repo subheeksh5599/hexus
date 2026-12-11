@@ -12,6 +12,10 @@ contract Hexus {
     uint256 public constant CHECK = 2.56 ether;
     /// The smallest fund a post can be backed with: enough for one check.
     uint256 public constant MIN_FUND = CHECK;
+    /// 0.32 USDC a reader puts down with each report: Knuth's price for a "valuable suggestion".
+    /// Refunded with the check; burned if the author rejects, so rejecting never pays the author.
+    uint256 public constant DEPOSIT = 0.32 ether;
+    address public constant BURN = 0x000000000000000000000000000000000000dEaD;
 
     enum ReportStatus { None, Open, Paid, Rejected }
 
@@ -37,6 +41,10 @@ contract Hexus {
     Report[] internal _reports;
     uint256 public checksIssued;
     mapping(bytes32 => uint256) public postIdByRef; // id + 1, 0 = none
+    /// First finder wins: postId => quoteHash => reportId + 1 while that report is open or paid.
+    mapping(uint256 => mapping(bytes32 => uint256)) public claimByQuote;
+    /// Deposits of open reports, held apart from every post's fund.
+    uint256 public heldDeposits;
 
     event PostBacked(uint256 indexed postId, address indexed author, bytes32 indexed morseRef, bytes32 contentHash, uint256 amount);
     event FundAdded(uint256 indexed postId, address indexed from, uint256 amount);
@@ -57,6 +65,8 @@ contract Hexus {
     error ReportsOpen();
     error TransferFailed();
     error EmptyHash();
+    error WrongDeposit();
+    error AlreadyReported(uint256 reportId);
 
     // ---------------------------------------------------------------- author
 
@@ -91,12 +101,15 @@ contract Hexus {
         p.fund -= CHECK;
         p.checksPaid += 1;
         checksIssued += 1;
+        heldDeposits -= DEPOSIT;
         emit CheckPaid(reportId, r.postId, r.reporter, checksIssued, contentHash, CHECK);
-        (bool ok,) = r.reporter.call{value: CHECK}("");
+        (bool ok,) = r.reporter.call{value: CHECK + DEPOSIT}("");
         if (!ok) revert TransferFailed();
     }
 
-    /// Decline a report, with a short public reason.
+    /// Decline a report, with a short public reason. The reader's deposit is burned, and the
+    /// quote becomes reportable again by someone else. If the author later removes the
+    /// rejected text anyway, readers of the post see that revision as dodged.
     function rejectReport(uint256 reportId, string calldata reason) external {
         Report storage r = _report(reportId);
         Post storage p = _posts[r.postId];
@@ -104,7 +117,11 @@ contract Hexus {
         if (r.status != ReportStatus.Open) revert ReportNotOpen();
         r.status = ReportStatus.Rejected;
         p.openReports -= 1;
+        heldDeposits -= DEPOSIT;
+        delete claimByQuote[r.postId][r.quoteHash];
         emit ReportRejected(reportId, r.postId, reason);
+        (bool ok,) = BURN.call{value: DEPOSIT}("");
+        if (!ok) revert TransferFailed();
     }
 
     /// Record an edit the author makes on their own (no reader involved).
@@ -133,11 +150,18 @@ contract Hexus {
     /// File a report. `quoteHash` is keccak256 of the exact text the reader says is wrong;
     /// the full report (quote, what is wrong, suggested fix) is stored on Walrus afterwards
     /// as a Morse entry named `report-<reportId>`.
-    function fileReport(uint256 postId, bytes32 quoteHash) external returns (uint256 reportId) {
+    /// Send exactly DEPOSIT with it. Only the first reader to report a given quote on a post
+    /// can hold it; a duplicate is refused while the first report is open or paid.
+    function fileReport(uint256 postId, bytes32 quoteHash) external payable returns (uint256 reportId) {
         if (quoteHash == bytes32(0)) revert EmptyHash();
+        if (msg.value != DEPOSIT) revert WrongDeposit();
         Post storage p = _post(postId);
         if (msg.sender == p.author) revert OwnReport();
+        uint256 claim = claimByQuote[postId][quoteHash];
+        if (claim != 0) revert AlreadyReported(claim - 1);
         reportId = _reports.length;
+        claimByQuote[postId][quoteHash] = reportId + 1;
+        heldDeposits += DEPOSIT;
         _reports.push(Report({postId: postId, reporter: msg.sender, status: ReportStatus.Open, filedAt: uint64(block.timestamp), quoteHash: quoteHash}));
         p.openReports += 1;
         emit ReportFiled(reportId, postId, msg.sender, quoteHash);
