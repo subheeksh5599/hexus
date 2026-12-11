@@ -251,6 +251,12 @@ export async function send(
   const p = state.active?.provider
   if (!p || !state.address) throw new Error("Connect a wallet first.")
   onStage("checking")
+  if (value && value > 0n) {
+    const balance = await publicClient.getBalance({ address: state.address })
+    set({ balance })
+    if (balance < value)
+      throw new Error(`Not enough USDC in this wallet: it holds ${fmtUsdc(balance)}, this needs ${fmtUsdc(value)} plus gas.`)
+  }
   const { request } = await simulate(hexus, functionName, args, value)
   if (state.chainId !== CHAIN_ID) await switchChain()
   onStage("signing")
@@ -309,6 +315,8 @@ export function explainError(e: unknown): string {
   const rev = revertOf(e)
   if (rev && KNOWN[rev.name]) return KNOWN[rev.name](rev.args)
   if (rev) return `Arc refused: ${rev.name}.`
+  if (e instanceof BaseError && e.walk((x) => x instanceof ContractFunctionRevertedError))
+    return "Arc refused this call without giving a reason. Check the amount and the wallet's balance."
   const any = e as any
   const msg: string = any?.shortMessage || any?.message || String(e)
   if (any?.code === 4001 || /User rejected|User denied|rejected the request/i.test(msg)) return "You cancelled in the wallet. Nothing was sent."

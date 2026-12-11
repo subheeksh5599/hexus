@@ -109,7 +109,7 @@ function DeskPost({ slug }: { slug: string }) {
     <Section
       title={
         <a href={`#/posts/${slug}`} className="hover:underline">
-          {view.current?.title ?? slug}
+          {view.current?.title ?? slug} <span className="code ms-1 text-xs font-normal text-muted-foreground">{slug}</span>
         </a>
       }
       action={
@@ -137,7 +137,7 @@ function DeskPost({ slug }: { slug: string }) {
             </ErrorNote>
           )}
         </div>
-        <div className="space-y-4">
+        <div className="divide-y xl:border-s xl:ps-6">
           <OwnEdit view={view} />
           <FundControls view={view} />
         </div>
@@ -215,7 +215,7 @@ function OpenReport({ view, report }: { view: PostView; report: ReportView }) {
 function OwnEdit({ view }: { view: PostView }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-lg border p-4">
+    <div className="pb-5">
       <h3 className="text-sm font-medium">Own edit</h3>
       <p className="mt-1 text-sm text-muted-foreground">Change the text yourself, recorded on Arc. Removing words a reader reported, without paying, shows as dodged.</p>
       <Button size="sm" variant="outline" className="mt-3" onClick={() => setOpen(true)} disabled={view.current?.body == null}>
@@ -248,7 +248,7 @@ function FundControls({ view }: { view: PostView }) {
             ? `At most ${usdc(view.fund)} USDC.`
             : null
   return (
-    <div className="rounded-lg border p-4">
+    <div className="pt-5">
       <h3 className="text-sm font-medium">Fund</h3>
       <p className="num mt-1 text-2xl font-medium">{usdc(view.fund)} <span className="text-sm font-normal text-muted-foreground">USDC</span></p>
       <form
@@ -303,7 +303,7 @@ function FundControls({ view }: { view: PostView }) {
           Withdraw
         </Button>
       </form>
-      <p className="mt-1 min-h-4 text-xs text-muted-foreground">{takeWhy && take !== "" ? takeWhy : view.openReports > 0 ? takeWhy : ""}</p>
+      <p className="mt-1 min-h-4 text-xs text-muted-foreground">{takeWhy && (take !== "" || view.openReports > 0 || view.fund <= 0) ? takeWhy : ""}</p>
       <OutcomeLine stage={takeAct.stage} outcome={takeAct.outcome} />
     </div>
   )
