@@ -1,5 +1,5 @@
 import { describe as group, expect, test } from "bun:test";
-import { classify, contentHash, diffLines, hexCheck, morseRef, postBytes, quoteHash, type ArcEvent, type RevisionInput } from "../shared/hexus";
+import { classify, contentHash, diffLines, hexCheck, morseRef, postBytes, quoteHash, reportEntryName, type ArcEvent, type RevisionInput } from "../shared/hexus";
 
 const tx = "0x01" as const;
 const author = "0x00000000000000000000000000000000000000aa" as const;
@@ -30,6 +30,10 @@ group("bytes and hashes", () => {
   test("morseRef is case-insensitive on publication id and sensitive on name", () => {
     expect(morseRef("0xABC", "posts", "x")).toBe(morseRef("0xabc", "posts", "x"));
     expect(morseRef("0xabc", "posts", "x")).not.toBe(morseRef("0xabc", "posts", "y"));
+  });
+  test("report entry names are scoped to the contract", () => {
+    expect(reportEntryName("0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd", 1)).toBe("report-b7deb83f-1");
+    expect(reportEntryName("0x0E04c238Ffd1dbE933FFf92E39DC3F3053142e8B", 1)).not.toBe(reportEntryName("0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd", 1));
   });
   test("check numbers print as hex", () => {
     expect(hexCheck(1)).toBe("0x01");

@@ -43,6 +43,11 @@ export function morseRef(publicationId: string, collection: string, entryName: s
   return keccak256(encodeAbiParameters([{ type: "string" }, { type: "string" }, { type: "string" }], [publicationId.toLowerCase(), collection, entryName]));
 }
 
+/** Morse entry name of a report. Scoped to the contract, so a redeploy never reuses an old report's entry. */
+export function reportEntryName(hexus: string, reportId: number): string {
+  return `report-${hexus.slice(2, 10).toLowerCase()}-${reportId}`;
+}
+
 export function validSlug(s: string): boolean {
   return /^[a-z0-9][a-z0-9-]{2,62}$/.test(s);
 }
