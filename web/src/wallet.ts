@@ -114,6 +114,8 @@ export function explainError(e: any): string {
     FundEmpty: "The post's fund cannot cover a check. Add to the fund first.",
     ReportsOpen: "Answer the open reports before withdrawing.",
     TransferFailed: "The reader's wallet refused the payment.",
+    WrongDeposit: "A report needs a deposit of exactly 0.32 USDC. You get it back with the check.",
+    AlreadyReported: "Someone already reported these exact words. Only the first finder is paid.",
     "User rejected": "You cancelled in the wallet. Nothing was sent.",
     "insufficient funds": "Not enough USDC in this wallet for the amount plus gas.",
   };
