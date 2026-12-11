@@ -29,7 +29,7 @@ every revision on Walrus  −  every revision committed on Arc  =  silent edits
 | Demo post `deposit-rules-mxirkhub` | Four revisions, one of each red and green label | [re-read it with no keys](#-see-it-in-one-command) |
 | Backend API | Runs locally (`bun run dev:server`) | [`docs/API.md`](docs/API.md) |
 | End-to-end testnet run | Passing | [`scripts/e2e.ts`](scripts/e2e.ts), receipts [below](#the-demo-post-transaction-by-transaction) |
-| Web app | In progress | see the [honesty table](#whats-real-vs-pending--the-honesty-table) |
+| Dashboard | Runs locally at `/dashboard/` (`bun run build:dashboard`, then `bun run dev:server`) | [`dashboard/`](dashboard) |
 
 ## The 20-second pitch
 
@@ -192,7 +192,7 @@ flowchart TB
   subgraph Web["Browser"]
     direction LR
     H["shared/hexus.ts<br/>bytes, hashes, labels"]
-    W["web/src/wallet.ts<br/>simulate, sign, explain errors"]
+    W["dashboard/src/lib/wallet.ts<br/>simulate, sign, explain errors"]
   end
   subgraph Server["Hexus server (Bun + Hono)"]
     direction LR
@@ -316,7 +316,7 @@ Report deposits are held apart from every fund (`heldDeposits`), so the contract
 | Paid, dodged and silent revisions on a live post | Real | [`scripts/verify.ts`](scripts/verify.ts) output above |
 | Deposit refund, burn on rejection, duplicate refusal | Real, on testnet | [`scripts/e2e.ts`](scripts/e2e.ts) |
 | Author record and live badge | Real, served by the local API | `GET /api/authors/:address`, `GET /api/badge/:slug.svg` |
-| Web app | In progress | [`web/src/wallet.ts`](web/src/wallet.ts) and [`web/src/api.ts`](web/src/api.ts) are in; pages are being built |
+| Dashboard | Real, served by the local API at `/dashboard/` | overview, posts with labelled revisions and the report flow, write, author desk, author records with badges, verify; every write signed in the user's wallet ([`dashboard/`](dashboard)) |
 | Hosted deployment | Not yet | runs locally |
 | Mainnet | Not deployed | testnet only |
 | Audit | None | — |
@@ -414,8 +414,10 @@ scripts/
   e2e.ts                   full testnet run with receipts
   setup-morse.ts           SUI → WAL swap, publication + collections
   gen-keys.ts · gen-abi.ts
-web/src/
-  wallet.ts · api.ts       wallet signing and typed API client for the web app
+dashboard/
+  src/pages/               overview, posts, write, desk, authors, verify
+  src/lib/wallet.ts        EIP-6963 wallets, simulate-then-send, refusals in plain words
+  src/lib/api.ts           typed API client and store
 docs/API.md                every route, label and write sequence
 ```
 
@@ -427,7 +429,7 @@ docs/API.md                every route, label and write sequence
 | Payments | native USDC on Arc testnet |
 | Storage | Morse (`@arcadiasystems/morse-sdk` 0.12.0) on Sui testnet, Walrus testnet |
 | Server | Bun, Hono, viem, `@mysten/sui` gRPC |
-| Web | React, Vite, viem with the user's browser wallet |
+| Dashboard | React, Vite, shadcn (base-ui), Recharts, viem with the user's browser wallet |
 
 ## Limitations
 
