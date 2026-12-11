@@ -9,3 +9,4 @@ contracts/broadcast
 *.local.md
 RUNBOOK.md
 data/
+.DS_Store
