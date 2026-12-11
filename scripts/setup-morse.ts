@@ -7,6 +7,8 @@ import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { sui, setupPublication, publisherAddress, state } from "../server/morse";
 import { env } from "../server/env";
 
+if (!publisherAddress) throw new Error("Set SUI_PUBLISHER_KEY in .env (bun scripts/gen-keys.ts)");
+
 const WAL_EXCHANGE_PKG = "0x82593828ed3fcb8c6a235eac9abd0adbe9c5f9bbffa9b1e7a45cdd884481ef9f";
 const WAL_EXCHANGE = "0xf4d164ea2def5fe07dc573992a029e010dba09b1a8dcbc44c5c2e79567f39073";
 const WAL_TYPE_SUFFIX = "::wal::WAL";
@@ -16,7 +18,7 @@ const arg = process.argv.indexOf("--wal-sui");
 const swapSui = arg > 0 ? Number(process.argv[arg + 1]) : 1;
 
 async function balances() {
-  const all = await sui.listBalances({ owner: publisherAddress });
+  const all = await sui.listBalances({ owner: publisherAddress! });
   const out: Record<string, bigint> = {};
   for (const b of all.balances) out[b.coinType.endsWith(WAL_TYPE_SUFFIX) ? "WAL" : b.coinType.endsWith("::sui::SUI") ? "SUI" : b.coinType] = BigInt(b.balance);
   return out;

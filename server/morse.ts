@@ -26,15 +26,23 @@ mkdirSync(BLOBS, { recursive: true });
 
 export const config = morseConfig({ network: "testnet" });
 export const sui = new SuiGrpcClient({ network: "testnet", baseUrl: config.rpcUrl });
-const keypair = Ed25519Keypair.fromSecretKey(env("SUI_PUBLISHER_KEY"));
-export const publisherAddress = keypair.toSuiAddress();
-const adapter = KeypairAdapter.fromSecretKey(env("SUI_PUBLISHER_KEY"), sui);
 const reader = RpcPublicationReader.fromMorseConfig(config, sui);
 const walrusRead = HttpAggregatorReadAdapter.fromMorseConfig(config, sui);
-const walrusWrite = DefaultWalrusWriteAdapter.fromConfig(
-  { network: "testnet", suiClient: sui, uploadRelay: { host: "https://upload-relay.testnet.walrus.space", sendTip: { max: 10_000_000 } } } as any,
-  keypair,
-);
+/** Reads need no key. The writer is built on first write, so a keyless verifier can import this module. */
+export const publisherAddress: string | null = process.env.SUI_PUBLISHER_KEY ? Ed25519Keypair.fromSecretKey(process.env.SUI_PUBLISHER_KEY).toSuiAddress() : null;
+let writer: { adapter: KeypairAdapter; walrusWrite: DefaultWalrusWriteAdapter } | null = null;
+function w() {
+  if (writer) return writer;
+  const keypair = Ed25519Keypair.fromSecretKey(env("SUI_PUBLISHER_KEY"));
+  writer = {
+    adapter: KeypairAdapter.fromSecretKey(env("SUI_PUBLISHER_KEY"), sui),
+    walrusWrite: DefaultWalrusWriteAdapter.fromConfig(
+      { network: "testnet", suiClient: sui, uploadRelay: { host: "https://upload-relay.testnet.walrus.space", sendTip: { max: 10_000_000 } } } as any,
+      keypair,
+    ),
+  };
+  return writer;
+}
 export const EPOCHS = Number(process.env.WALRUS_EPOCHS ?? 53);
 
 interface MorseState {
@@ -44,14 +52,17 @@ interface MorseState {
 }
 
 export function state(): MorseState | null {
-  if (process.env.MORSE_PUBLICATION_ID && process.env.MORSE_PUBLISHER_CAP_ID)
-    return { publicationId: process.env.MORSE_PUBLICATION_ID, publisherCapId: process.env.MORSE_PUBLISHER_CAP_ID, slug: process.env.MORSE_SLUG ?? "" };
-  return existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : null;
+  const file: MorseState | null = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : null;
+  const publicationId = process.env.MORSE_PUBLICATION_ID || file?.publicationId;
+  if (!publicationId) return null;
+  // The PublisherCap is only needed to write; a reader with just the publication id can verify.
+  return { publicationId, publisherCapId: process.env.MORSE_PUBLISHER_CAP_ID || file?.publisherCapId || "", slug: process.env.MORSE_SLUG || file?.slug || "" };
 }
 
-function need(): MorseState {
+function need(write = false): MorseState {
   const s = state();
   if (!s) throw new Error("Morse publication not set up: run `bun scripts/setup-morse.ts`");
+  if (write && !s.publisherCapId) throw new Error("Writing needs MORSE_PUBLISHER_CAP_ID (or data/morse.json from setup-morse)");
   return s;
 }
 
@@ -59,11 +70,11 @@ function need(): MorseState {
 export async function setupPublication(slug: string): Promise<MorseState> {
   const existing = state();
   if (existing) return existing;
-  const pub = await createPublication(adapter, config, { name: "Hexus", slug });
+  const pub = await createPublication(w().adapter, config, { name: "Hexus", slug });
   const s = { publicationId: pub.publicationId, publisherCapId: pub.publisherCapId, slug };
   writeFileSync(STATE, JSON.stringify(s, null, 2));
   for (const name of [POSTS_COLLECTION, REPORTS_COLLECTION]) {
-    await createCollection(adapter, config, { publicationId: pub.publicationId as any, publisherCapId: pub.publisherCapId as any, name, storageMode: "blob" });
+    await createCollection(w().adapter, config, { publicationId: pub.publicationId as any, publisherCapId: pub.publisherCapId as any, name, storageMode: "blob" });
   }
   return s;
 }
@@ -95,9 +106,9 @@ export async function getEntry(collection: string, id: number, publicationId?: s
 
 /** Add a new entry (revision 0) with the given bytes. */
 export async function addEntry(collection: string, name: string, bytes: Uint8Array, contentType = "application/json") {
-  const s = need();
-  const res = await addEntryFromBytes(adapter, config, {
-    walrus: walrusWrite,
+  const s = need(true);
+  const res = await addEntryFromBytes(w().adapter, config, {
+    walrus: w().walrusWrite,
     publicationId: s.publicationId as any,
     publisherCapId: s.publisherCapId as any,
     collectionName: collection,
@@ -112,9 +123,9 @@ export async function addEntry(collection: string, name: string, bytes: Uint8Arr
 
 /** Append a public revision with the given bytes. */
 export async function addRevision(collection: string, entryId: number, bytes: Uint8Array, contentType = "application/json") {
-  const s = need();
-  const up = await walrusWrite.uploadBlob(bytes, { epochs: EPOCHS, deletable: true });
-  const res = await publishDirect(adapter, config, {
+  const s = need(true);
+  const up = await w().walrusWrite.uploadBlob(bytes, { epochs: EPOCHS, deletable: true });
+  const res = await publishDirect(w().adapter, config, {
     publicationId: s.publicationId as any,
     publisherCapId: s.publisherCapId as any,
     collectionName: collection,
@@ -141,6 +152,7 @@ export async function readRevision(rev: Entry["revisions"][number]): Promise<Uin
 
 /** The publisher's SUI (gas) and WAL (storage) balances, in whole tokens. */
 export async function suiBalances(): Promise<{ SUI: number; WAL: number }> {
+  if (!publisherAddress) return { SUI: 0, WAL: 0 };
   const r = await sui.listBalances({ owner: publisherAddress });
   const pick = (suffix: string) => Number(r.balances.find((b) => b.coinType.endsWith(suffix))?.balance ?? 0) / 1e9;
   return { SUI: pick("::sui::SUI"), WAL: pick("::wal::WAL") };
