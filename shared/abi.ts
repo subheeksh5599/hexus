@@ -2,7 +2,33 @@
 export const hexusAbi = [
  {
   "type": "function",
+  "name": "BURN",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "CHECK",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
+  "name": "DEPOSIT",
   "inputs": [],
   "outputs": [
    {
@@ -78,6 +104,30 @@ export const hexusAbi = [
  },
  {
   "type": "function",
+  "name": "claimByQuote",
+  "inputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "fileReport",
   "inputs": [
    {
@@ -98,7 +148,20 @@ export const hexusAbi = [
     "internalType": "uint256"
    }
   ],
-  "stateMutability": "nonpayable"
+  "stateMutability": "payable"
+ },
+ {
+  "type": "function",
+  "name": "heldDeposits",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
  },
  {
   "type": "function",
@@ -526,6 +589,17 @@ export const hexusAbi = [
  },
  {
   "type": "error",
+  "name": "AlreadyReported",
+  "inputs": [
+   {
+    "name": "reportId",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ]
+ },
+ {
+  "type": "error",
   "name": "EmptyHash",
   "inputs": []
  },
@@ -572,6 +646,11 @@ export const hexusAbi = [
  {
   "type": "error",
   "name": "UnknownReport",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "WrongDeposit",
   "inputs": []
  }
 ] as const;
