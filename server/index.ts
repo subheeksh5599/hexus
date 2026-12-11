@@ -20,7 +20,7 @@ import {
   type ReportText,
   type RevisionInput,
 } from "../shared/hexus";
-import { HEXUS, allEvents, eventsInTx, postIdForRef, readPost } from "./arc";
+import { HEXUS, allEvents, arc as arcClient, eventsInTx, postIdForRef, readPost } from "./arc";
 import * as morse from "./morse";
 
 const app = new Hono();
@@ -182,6 +182,21 @@ app.get("/api/config", (c) => {
     morseSlug: s?.slug ?? null,
     publisher: morse.publisherAddress,
     check: 2.56,
+  });
+});
+
+/** What is live right now, read from both chains. */
+app.get("/api/health", async (c) => {
+  const s = morse.state();
+  const [bal, head, events] = await Promise.all([
+    morse.suiBalances().catch(() => null),
+    arcClient.getBlockNumber().catch(() => null),
+    process.env.HEXUS_ADDRESS ? allEvents().catch(() => null) : null,
+  ]);
+  return c.json({
+    arc: { contract: process.env.HEXUS_ADDRESS ?? null, head: head?.toString() ?? null, events: events?.length ?? null, checks: events?.filter((e) => e.kind === "check").length ?? null },
+    morse: { publicationId: s?.publicationId ?? null, publisher: morse.publisherAddress, sui: bal?.SUI ?? null, wal: bal?.WAL ?? null },
+    ready: !!(s && process.env.HEXUS_ADDRESS && bal && bal.WAL > 0),
   });
 });
 
