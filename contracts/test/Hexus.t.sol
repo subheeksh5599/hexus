@@ -6,9 +6,9 @@ import {Hexus} from "../src/Hexus.sol";
 
 contract RejectsPayment {
     Hexus immutable hexus;
-    constructor(Hexus h) { hexus = h; }
+    constructor(Hexus h) payable { hexus = h; }
     function report(uint256 postId) external returns (uint256) {
-        return hexus.fileReport(postId, keccak256("q"));
+        return hexus.fileReport{value: 0.32 ether}(postId, keccak256("q"));
     }
     receive() external payable { revert("no"); }
 }
@@ -23,7 +23,7 @@ contract HexusTest is Test {
     function setUp() public {
         hexus = new Hexus();
         vm.deal(author, 100 ether);
-        vm.deal(reader, 1 ether);
+        vm.deal(reader, 20 ether);
         vm.deal(other, 10 ether);
     }
 
@@ -32,9 +32,11 @@ contract HexusTest is Test {
         return hexus.backPost{value: amount}(ref, keccak256("v0"));
     }
 
+    uint256 nonce;
+
     function _report(uint256 postId) internal returns (uint256) {
         vm.prank(reader);
-        return hexus.fileReport(postId, keccak256("the wrong line"));
+        return hexus.fileReport{value: 0.32 ether}(postId, keccak256(abi.encode("wrong line", nonce++)));
     }
 
     function test_backPost_recordsAuthorAndFund() public {
@@ -83,7 +85,7 @@ contract HexusTest is Test {
         uint256 before = reader.balance;
         vm.prank(author);
         hexus.payCheck(r, keccak256("fixed text"));
-        assertEq(reader.balance - before, 2.56 ether);
+        assertEq(reader.balance - before, 2.56 ether + 0.32 ether); // check + deposit back
         assertEq(hexus.posts(id).fund, 10 ether - 2.56 ether);
         assertEq(hexus.posts(id).checksPaid, 1);
         assertEq(hexus.checksIssued(), 1);
@@ -139,7 +141,7 @@ contract HexusTest is Test {
 
     function test_payCheck_revertsIfReporterRefusesPayment() public {
         uint256 id = _back(10 ether);
-        RejectsPayment bad = new RejectsPayment(hexus);
+        RejectsPayment bad = new RejectsPayment{value: 1 ether}(hexus);
         uint256 r = bad.report(id);
         vm.prank(author);
         vm.expectRevert(Hexus.TransferFailed.selector);
@@ -165,20 +167,20 @@ contract HexusTest is Test {
         uint256 id = _back(10 ether);
         vm.prank(author);
         vm.expectRevert(Hexus.OwnReport.selector);
-        hexus.fileReport(id, keccak256("q"));
+        hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
     }
 
     function test_fileReport_unknownPost() public {
         vm.prank(reader);
         vm.expectRevert(Hexus.UnknownPost.selector);
-        hexus.fileReport(7, keccak256("q"));
+        hexus.fileReport{value: 0.32 ether}(7, keccak256("q"));
     }
 
     function test_fileReport_refusesEmptyQuote() public {
         uint256 id = _back(10 ether);
         vm.prank(reader);
         vm.expectRevert(Hexus.EmptyHash.selector);
-        hexus.fileReport(id, bytes32(0));
+        hexus.fileReport{value: 0.32 ether}(id, bytes32(0));
     }
 
     function test_reject_closesReportWithoutPaying() public {
@@ -188,6 +190,7 @@ contract HexusTest is Test {
         vm.prank(author);
         hexus.rejectReport(r, "not an error");
         assertEq(reader.balance, before);
+        assertEq(hexus.BURN().balance, 0.32 ether); // burned, not paid to the author
         assertEq(uint8(hexus.reports(r).status), uint8(Hexus.ReportStatus.Rejected));
         assertEq(hexus.posts(id).openReports, 0);
     }
@@ -256,8 +259,87 @@ contract HexusTest is Test {
         vm.startPrank(author);
         for (uint256 i; i < nPay; i++) hexus.payCheck(i, keccak256(abi.encode(i)));
         vm.stopPrank();
-        assertEq(address(hexus).balance, bal - uint256(nPay) * 2.56 ether);
-        assertEq(hexus.posts(id).fund, address(hexus).balance);
+        assertEq(address(hexus).balance, bal + uint256(nReports - nPay) * 0.32 ether - uint256(nPay) * 2.56 ether);
+        assertEq(hexus.posts(id).fund + hexus.heldDeposits(), address(hexus).balance);
         assertEq(hexus.posts(id).openReports, nReports - nPay);
+    }
+
+    // ---------------------------------------------------------------- deposit + first finder
+
+    function test_fileReport_requiresExactDeposit() public {
+        uint256 id = _back(10 ether);
+        vm.startPrank(reader);
+        vm.expectRevert(Hexus.WrongDeposit.selector);
+        hexus.fileReport(id, keccak256("q"));
+        vm.expectRevert(Hexus.WrongDeposit.selector);
+        hexus.fileReport{value: 1 ether}(id, keccak256("q"));
+        vm.stopPrank();
+    }
+
+    function test_fileReport_firstFinderOnly() public {
+        uint256 id = _back(10 ether);
+        vm.prank(reader);
+        uint256 r = hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
+        vm.prank(other);
+        vm.expectRevert(abi.encodeWithSelector(Hexus.AlreadyReported.selector, r));
+        hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
+    }
+
+    function test_fileReport_duplicateStaysRefusedAfterPayment() public {
+        uint256 id = _back(10 ether);
+        vm.prank(reader);
+        uint256 r = hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
+        vm.prank(author);
+        hexus.payCheck(r, keccak256("fixed"));
+        vm.prank(other);
+        vm.expectRevert(abi.encodeWithSelector(Hexus.AlreadyReported.selector, r));
+        hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
+    }
+
+    function test_fileReport_sameQuoteOnAnotherPostIsFine() public {
+        uint256 a = _back(10 ether);
+        vm.prank(author);
+        uint256 b = hexus.backPost{value: 3 ether}(keccak256("other ref"), keccak256("v0"));
+        vm.startPrank(reader);
+        hexus.fileReport{value: 0.32 ether}(a, keccak256("q"));
+        hexus.fileReport{value: 0.32 ether}(b, keccak256("q"));
+        vm.stopPrank();
+        assertEq(hexus.reportCount(), 2);
+    }
+
+    function test_reject_reopensQuoteForOthers() public {
+        uint256 id = _back(10 ether);
+        vm.prank(reader);
+        uint256 r = hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
+        vm.prank(author);
+        hexus.rejectReport(r, "wrong");
+        vm.prank(other);
+        uint256 r2 = hexus.fileReport{value: 0.32 ether}(id, keccak256("q"));
+        assertEq(hexus.claimByQuote(id, keccak256("q")), r2 + 1);
+    }
+
+    function test_reject_authorGainsNothing() public {
+        uint256 id = _back(10 ether);
+        uint256 r = _report(id);
+        uint256 fundBefore = hexus.posts(id).fund;
+        uint256 authorBefore = author.balance;
+        vm.prank(author);
+        hexus.rejectReport(r, "no");
+        assertEq(hexus.posts(id).fund, fundBefore);
+        assertEq(author.balance, authorBefore);
+        assertEq(hexus.heldDeposits(), 0);
+    }
+
+    function test_withdraw_cannotTouchHeldDeposits() public {
+        uint256 id = _back(2.56 ether);
+        _report(id);
+        uint256 r2 = _report(id);
+        vm.startPrank(author);
+        hexus.payCheck(0, keccak256("a"));
+        hexus.rejectReport(r2, "no");
+        vm.expectRevert(Hexus.FundEmpty.selector);
+        hexus.withdraw(id, 1);
+        vm.stopPrank();
+        assertEq(address(hexus).balance, 0);
     }
 }
