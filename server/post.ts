@@ -22,7 +22,7 @@ import { HEXUS, allEvents, postIdForRef, readPost } from "./arc";
 import * as morse from "./morse";
 
 export class Refusal extends Error {
-  constructor(message: string, public status: 400 | 403 | 404 | 409 = 400) {
+  constructor(message: string, public status: 400 | 403 | 404 | 409 | 503 = 400) {
     super(message);
   }
 }

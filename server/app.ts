@@ -260,6 +260,11 @@ app.post("/api/reports", async (c) => {
 
 app.onError((err, c) => {
   if (err instanceof Refusal) return c.json({ error: err.message }, err.status);
+  // Walrus refusing or timing out on a write: the Arc transaction stands, the same POST can be retried.
+  if (/Walrus call failed|writing blob|upload relay/i.test(String(err?.message))) {
+    console.error(err);
+    return c.json({ error: "Walrus testnet is not accepting new data right now. Your Arc transaction is saved; retry storing the text later with the same transaction.", retry: true }, 503);
+  }
   console.error(err);
   return c.json({ error: `Unexpected: ${err.message}` }, 502);
 });

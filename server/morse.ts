@@ -39,7 +39,7 @@ function w() {
   writer = {
     adapter: KeypairAdapter.fromSecretKey(env("SUI_PUBLISHER_KEY"), sui),
     walrusWrite: DefaultWalrusWriteAdapter.fromConfig(
-      { network: "testnet", suiClient: sui, uploadRelay: { host: "https://upload-relay.testnet.walrus.space", sendTip: { max: 10_000_000 }, timeout: 90_000 } } as any,
+      { network: "testnet", suiClient: sui, uploadRelay: { host: "https://upload-relay.testnet.walrus.space", sendTip: { max: 10_000_000 }, timeout: 45_000 } } as any,
       keypair,
     ),
   };
