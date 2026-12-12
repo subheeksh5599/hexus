@@ -10,3 +10,6 @@ contracts/broadcast
 RUNBOOK.md
 data/
 .DS_Store
+public
+.vercel
+.env*
