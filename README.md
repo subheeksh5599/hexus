@@ -73,6 +73,7 @@ Anyone ── reads Walrus revisions, re-hashes them, matches each to an Arc com
 - [Project layout](#project-layout)
 - [Tech stack](#tech-stack)
 - [Limitations](#limitations)
+- [Next](#next)
 - [Where the idea comes from](#where-the-idea-comes-from)
 - [License](#license)
 
@@ -440,9 +441,14 @@ docs/API.md                every route, label and write sequence
 - **The author is the judge.** Hexus does not decide whether a report is right. It makes a refusal public and makes a refused-then-fixed line show as dodged; it cannot make a stubborn author pay.
 - **One reader can be many wallets.** “Paid to N wallets” counts addresses, not people.
 - **A quote has to be exact.** A reworded sentence that keeps the reported words is not dodged. Matching is by exact quote, on purpose, so a label is never a guess.
-- **Storage expires.** Walrus blobs are paid per epoch; this deployment stores for 5 epochs. An expired revision shows as `unreadable`, never as a guess.
+- **Storage expires.** Walrus blobs are paid per epoch. The listed posts and every report were renewed to Walrus epoch 638 (about 30 days on testnet) with [`scripts/extend-storage.ts`](scripts/extend-storage.ts); run it again to keep them longer. An expired revision shows as `unreadable`, never as a guess.
 - **The publisher key can write to Morse directly.** That is exactly what a silent edit is, and the demo uses it to make one. Hexus cannot stop the write; it guarantees the write shows.
 - **Testnet only, not audited.**
+
+## Next
+
+- **Keep any post on X.** Tag the Hexus account under a post and it saves the text to Walrus through Morse, then replies with the blob link, so a later edit or deletion can be shown next to the original. Not built: it needs X API access to read mentions.
+- **Hosted deployment** of the server, landing and dashboard.
 
 ## Where the idea comes from
 
