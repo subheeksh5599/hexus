@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=.vercel/output
 rm -rf "$OUT" && mkdir -p "$OUT/static" "$OUT/functions/api.func"
-(cd dashboard && npm run build >/dev/null)
+(cd dashboard && npm run build)
 cp -R site/landing/. "$OUT/static/"
 mkdir -p "$OUT/static/dashboard" && cp -R dashboard/dist/. "$OUT/static/dashboard/"
 bun build server/vercel.ts --target=node --format=esm --outfile "$OUT/functions/api.func/index.mjs" >/dev/null

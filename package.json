@@ -11,7 +11,7 @@
     "test:contracts": "cd contracts && forge test",
     "build:dashboard": "cd dashboard && npm install && npm run build",
     "build:landing": "python3 scripts/site/reskin.py",
-    "build": "bun run build:landing && bun run build:dashboard"
+    "build": "bash scripts/vercel-build.sh"
   },
   "dependencies": {
     "@arcadiasystems/morse-sdk": "0.12.0",
