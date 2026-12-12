@@ -146,7 +146,48 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return j as T
 }
 
-export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) })
+/**
+ * Writes carry an Arc transaction that already happened. Until the server confirms the text is on
+ * Walrus, the request is kept in this browser so it can be sent again (see PendingWritesBar).
+ * A refusal (4xx) drops it: retrying would only be refused again.
+ */
+export interface PendingWrite { path: string; body: any; label: string; at: number }
+const PENDING_KEY = "hexus.pendingWrites"
+export function pendingWrites(): PendingWrite[] {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_KEY) ?? "[]")
+  } catch {
+    return []
+  }
+}
+function setPending(list: PendingWrite[]) {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(list))
+  window.dispatchEvent(new Event("hexus:pending"))
+}
+const pendingId = (path: string, body: any) => `${path}|${body?.arcTx ?? ""}`
+function writeLabel(path: string, body: any): string {
+  if (path === "/api/reports") return `Report on ${body.slug}`
+  if (path === "/api/posts") return `New post ${body.slug}`
+  const m = path.match(/^\/api\/posts\/([^/]+)\/revisions$/)
+  return m ? `Revision of ${decodeURIComponent(m[1])}` : path
+}
+
+export async function post<T>(path: string, body: any): Promise<T> {
+  const id = pendingId(path, body)
+  const keep = typeof body?.arcTx === "string"
+  if (keep && !pendingWrites().some((p) => pendingId(p.path, p.body) === id))
+    setPending([...pendingWrites(), { path, body, label: writeLabel(path, body), at: Date.now() }])
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null)
+  const j = r ? await r.json().catch(() => null) : null
+  const drop = () => setPending(pendingWrites().filter((p) => pendingId(p.path, p.body) !== id))
+  if (r && r.ok && j) {
+    drop()
+    return j as T
+  }
+  if (r && r.status >= 400 && r.status < 500) drop()
+  if (!r) throw new ApiDown("The Hexus API is not answering")
+  throw new Error(j?.error ?? `Server answered ${r.status}`)
+}
 
 type Slot<T> = { data: T | null; error: string; loading: boolean }
 const empty = <T,>(): Slot<T> => ({ data: null, error: "", loading: false })

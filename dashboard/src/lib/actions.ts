@@ -8,7 +8,7 @@ export const STAGE_TEXT: Record<Stage, string> = {
   checking: "Checking on Arc…",
   signing: "Confirm in your wallet…",
   mining: "Waiting for Arc…",
-  storing: "Storing on Walrus…",
+  storing: "Storing on Walrus, up to a minute…",
   reading: "Reading again…",
 }
 
