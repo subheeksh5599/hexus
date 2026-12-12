@@ -458,6 +458,7 @@ docs/API.md                every route, label and write sequence
 - **A quote has to be exact.** A reworded sentence that keeps the reported words is not dodged. Matching is by exact quote, on purpose, so a label is never a guess.
 - **Storage expires.** Walrus blobs are paid per epoch. The listed posts and every report were renewed to Walrus epoch 638 (about 30 days on testnet) with [`scripts/extend-storage.ts`](scripts/extend-storage.ts); run it again to keep them longer. An expired revision shows as `unreadable`, never as a guess.
 - **The publisher key can write to Morse directly.** That is exactly what a silent edit is, and the demo uses it to make one. Hexus cannot stop the write; it guarantees the write shows.
+- **Walrus testnet can stop accepting writes.** When it does, the Arc step still goes through and the server answers in under a minute with a plain 503. The browser keeps the text and shows a “Store on Walrus now” bar until it is stored; nothing paid on Arc is lost.
 - **Testnet only, not audited.**
 
 ## Next
