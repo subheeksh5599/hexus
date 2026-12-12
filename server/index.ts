@@ -62,7 +62,10 @@ app.get("/api/health", async (c) => {
 
 app.get("/api/posts", async (c) => {
   const s = pub();
-  const [entries, events] = await Promise.all([morse.listEntries(POSTS_COLLECTION), allEvents()]);
+  const [all, events] = await Promise.all([morse.listEntries(POSTS_COLLECTION), allEvents()]);
+  // Test runs leave posts behind. HEXUS_UNLISTED hides them from lists; their pages stay readable.
+  const unlisted = new Set((process.env.HEXUS_UNLISTED ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+  const entries = c.req.query("all") ? all : all.filter((e) => !unlisted.has(e.name));
   const out = await Promise.all(
     entries.map(async (e) => {
       const ref = morseRef(s.publicationId, POSTS_COLLECTION, e.name);
