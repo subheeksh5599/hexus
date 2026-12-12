@@ -15,10 +15,12 @@ import {
 } from "@arcadiasystems/morse-sdk";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { POSTS_COLLECTION, REPORTS_COLLECTION } from "../shared/hexus";
 import { env } from "./env";
 
-const DATA = join(import.meta.dir, "..", "data");
+// Cache dir: ./data locally, HEXUS_DATA_DIR (e.g. /tmp/hexus) where the code dir is read-only.
+const DATA = process.env.HEXUS_DATA_DIR || fileURLToPath(new URL("../data", import.meta.url));
 mkdirSync(DATA, { recursive: true });
 const STATE = join(DATA, "morse.json");
 const BLOBS = join(DATA, "blobs");
@@ -37,7 +39,7 @@ function w() {
   writer = {
     adapter: KeypairAdapter.fromSecretKey(env("SUI_PUBLISHER_KEY"), sui),
     walrusWrite: DefaultWalrusWriteAdapter.fromConfig(
-      { network: "testnet", suiClient: sui, uploadRelay: { host: "https://upload-relay.testnet.walrus.space", sendTip: { max: 10_000_000 } } } as any,
+      { network: "testnet", suiClient: sui, uploadRelay: { host: "https://upload-relay.testnet.walrus.space", sendTip: { max: 10_000_000 }, timeout: 90_000 } } as any,
       keypair,
     ),
   };
