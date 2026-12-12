@@ -113,7 +113,8 @@ TEXT: list[tuple[str, str]] = [
      "Back a post with USDC on Arc. A reader who quotes a mistake gets a $2.56 check when it is fixed, and any "
      "edit made without one shows in red."),
     # hero
-    ("Live on the Greek pilot data", "Live on Arc testnet"),
+    ("New", "Testnet"),
+    ("Live on the Greek pilot data", "Open the dashboard"),
     ("Built on the DS2 data space", "Stored on Walrus, paid on Arc"),
     ("Did the watering work?", "Mistakes get paid. Silent edits show."),
     ("Soak checks every planned watering on the Greek pilot farms against the soil sensors, and tells the farmer in "
@@ -238,7 +239,7 @@ TEXT: list[tuple[str, str]] = [
 ]
 
 # short or common words: only as whole visible text (>word< in HTML, "word" in JS, alt="word")
-WORDY = {"Explain", "Judge", "Peaches", "Olives", "Tomatoes", "Cherries", "Pears", "Verdicts", "Roles",
+WORDY = {"New", "Explain", "Judge", "Peaches", "Olives", "Tomatoes", "Cherries", "Pears", "Verdicts", "Roles",
          "Fields", "Pilot", "Soak", "DS2", "Ask", "2m", "Farmer", "Agronomist", "Data user", "Pilot team",
          "Fix list", "Season card", "Reached the roots", "No sign in the soil", "Open dashboard"}
 
