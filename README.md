@@ -4,13 +4,18 @@
 
 ### Paid corrections for posts on Walrus. Readers who catch a mistake get a USDC check on Arc, and an edit with no check behind it shows up in red.
 
+[![Watch the demo](https://img.shields.io/badge/watch%20the%20demo-2%3A06-e11d48)](https://x.com/subheeksh/status/2131659526147604854)
+[![Local copy](https://img.shields.io/badge/local%20copy-mp4-6b7280)](docs/media/demo.mp4)
+[![Live site](https://img.shields.io/badge/live-hexus--theta.vercel.app-111827)](https://hexus-theta.vercel.app)
 [![Tests](https://img.shields.io/badge/tests-50%20passing-2ecc71)](#tests)
 [![Arc testnet](https://img.shields.io/badge/Arc-testnet%20live-3b82f6)](https://explorer.testnet.arc.io/address/0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd)
 [![Walrus testnet](https://img.shields.io/badge/Walrus-testnet%20live-14b8a6)](https://aggregator.walrus-testnet.walrus.space/v1/blobs/8y2kn4GWeAQKk4VN5whNJgnIBs2WPUBK8XR91encHhs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
-![Stack](https://img.shields.io/badge/Solidity%20·%20Bun%20·%20TypeScript%20·%20Morse-14151a)
+![Stack](https://img.shields.io/badge/Solidity%20%C2%B7%20Bun%20%C2%B7%20TypeScript%20%C2%B7%20Morse-14151a)
 
-**[ Live site ↗ ](https://hexus-theta.vercel.app)** · **[ Verify a post yourself ↓ ](#-see-it-in-one-command)** · **[ How it works ↓ ](#how-hexus-works)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Run it ↓ ](#run-it-locally)**
+**[ Live site ↗ ](https://hexus-theta.vercel.app)** · **[ ▶ Demo video ↗ ](https://x.com/subheeksh/status/2131659526147604854)** · **[ Verify a post yourself ↓ ](#-see-it-in-one-command)** · **[ How it works ↓ ](#how-hexus-works)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Run it ↓ ](#run-it-locally)**
+
+<a href="https://x.com/subheeksh/status/2131659526147604854"><img src="docs/media/demo-poster.jpg" width="820" alt="Hexus dashboard overview: checks paid, events on Arc, open reports, and every post's revisions by label"></a>
 
 </div>
 
@@ -27,12 +32,27 @@ every revision on Walrus  −  every revision committed on Arc  =  silent edits
 | Hexus contract | Live on Arc testnet, source verified | [`0xB7dEB83f…15b51bd`](https://explorer.testnet.arc.io/address/0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd), deployed in block 76744471 |
 | Morse publication | Live on Sui testnet, posts and reports on Walrus testnet | publication [`0x05628e6c…16d6aaf`](https://suiscan.xyz/testnet/object/0x05628e6c005196c0c53b74596f5d6d66332942a92f88f7ea83a24b8b216d6aaf) |
 | Demo post `deposit-rules-mxirkhub` | Four revisions, one of each red and green label | [re-read it with no keys](#-see-it-in-one-command) |
+| Demo video | 2:06, recorded on the live site | [on X](https://x.com/subheeksh/status/2131659526147604854) · [local copy](docs/media/demo.mp4) |
 | Website | Live: landing, dashboard and API | **https://hexus-theta.vercel.app** · [dashboard](https://hexus-theta.vercel.app/dashboard/) · [demo post](https://hexus-theta.vercel.app/dashboard/#/posts/deposit-rules-mxirkhub) |
 | Backend API | Live at `/api/*`, or locally with `bun run dev:server` | [`docs/API.md`](docs/API.md) |
 | End-to-end testnet run | Passing | [`scripts/e2e.ts`](scripts/e2e.ts), receipts [below](#the-demo-post-transaction-by-transaction) |
 | Landing page | Runs locally at `/` | [`site/landing`](site/landing), built by [`scripts/site/reskin.py`](scripts/site/reskin.py) |
 | Dashboard | Runs locally at `/dashboard/` (`bun run build:dashboard`, then `bun run dev:server`) | [`dashboard/`](dashboard) |
 | Browser run with real wallet signatures | Passing: write → report → fix and pay, all through the dashboard | [`scripts/ui_e2e.py`](scripts/ui_e2e.py), post [`tenancy-notice-6ad8d5`](https://hexus-theta.vercel.app/dashboard/#/posts/tenancy-notice-6ad8d5) (run against the local server; the hosted run is waiting on Walrus testnet writes) |
+
+## ▶ Demo
+
+<a href="https://x.com/subheeksh/status/2131659526147604854"><img src="docs/media/demo-poster.jpg" width="640" alt="Frame from the Hexus demo video"></a>
+
+**[▶ Watch the demo (2:06)](https://x.com/subheeksh/status/2131659526147604854)** · **[ Local copy ↗ ](docs/media/demo.mp4)** · **[ What's real vs pending ↗ ](#whats-real-vs-pending--the-honesty-table)**
+
+The recording runs on the live site, in this order:
+
+1. **Landing.** The headline, the four revision cards (original, paid, dodged, silent) and how Hexus decides, with live counts read from Arc and Walrus.
+2. **Overview.** A wallet connected on Arc testnet; checks paid, events on Arc, open reports and edits without a check, plus each post's revisions by label.
+3. **The demo post** [`deposit-rules-mxirkhub`](https://hexus-theta.vercel.app/dashboard/#/posts/deposit-rules-mxirkhub). The label strip, the green and red margin lines, and the revision timeline with each diff. The paid revision links to [its Arc transaction](https://explorer.testnet.arc.io/tx/0x51a9c5c5f1d1d976e3d1b2b3f8c9db9b48d56f05f9398dbf14d6c82273f6ced0) and [its bytes on Walrus](https://aggregator.walrus-testnet.walrus.space/v1/blobs/8y2kn4GWeAQKk4VN5whNJgnIBs2WPUBK8XR91encHhs).
+4. **Report these words.** Typing “3 months of rent”: Hexus reads `claimByQuote` on Arc and refuses before the wallet opens, because report 1 already holds it and was paid with check #0x01.
+5. **Write, Authors, Verify.** Backing a new post, an author's public record with the embeddable badge, and any Morse entry's revision history read straight from Sui and Walrus.
 
 ## The 20-second pitch
 
@@ -53,6 +73,7 @@ Anyone ── reads Walrus revisions, re-hashes them, matches each to an Arc com
 ## Table of contents
 
 - [Live status](#live-status)
+- [Demo](#-demo)
 - [The 20-second pitch](#the-20-second-pitch)
 - [See it in one command](#-see-it-in-one-command)
 - [The demo post, transaction by transaction](#the-demo-post-transaction-by-transaction)
@@ -438,7 +459,9 @@ dashboard/
 site/
   landing/                 built landing page, served at /
   art/                     generated pictures (mark, revision cards, dashboard captures)
-docs/API.md                every route, label and write sequence
+docs/
+  API.md                   every route, label and write sequence
+  media/                   demo video and its poster frame
 ```
 
 ## Tech stack
