@@ -5,7 +5,12 @@ import { hexusAbi } from "../shared/abi";
 import type { ArcEvent } from "../shared/hexus";
 import { env } from "./env";
 
-export const arc = createPublicClient({ chain: arcTestnet, transport: http(process.env.ARC_RPC_URL ?? arcTestnet.rpcUrls.default.http[0]) });
+// Public RPC rate-limits bursts (429): batch contract reads into one multicall and retry with backoff.
+export const arc = createPublicClient({
+  chain: arcTestnet,
+  batch: { multicall: { wait: 16 } },
+  transport: http(process.env.ARC_RPC_URL ?? arcTestnet.rpcUrls.default.http[0], { retryCount: 6, retryDelay: 400, timeout: 20_000 }),
+});
 export const HEXUS = () => env("HEXUS_ADDRESS") as Hex;
 const DEPLOY_BLOCK = () => BigInt(env("HEXUS_DEPLOY_BLOCK"));
 const CHUNK = 9_000n;
