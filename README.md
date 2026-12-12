@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Stack](https://img.shields.io/badge/Solidity%20·%20Bun%20·%20TypeScript%20·%20Morse-14151a)
 
-**[ Verify a post yourself ↓ ](#-see-it-in-one-command)** · **[ How it works ↓ ](#how-hexus-works)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Run it ↓ ](#run-it-locally)**
+**[ Live site ↗ ](https://hexus-theta.vercel.app)** · **[ Verify a post yourself ↓ ](#-see-it-in-one-command)** · **[ How it works ↓ ](#how-hexus-works)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Run it ↓ ](#run-it-locally)**
 
 </div>
 
@@ -27,7 +27,8 @@ every revision on Walrus  −  every revision committed on Arc  =  silent edits
 | Hexus contract | Live on Arc testnet, source verified | [`0xB7dEB83f…15b51bd`](https://explorer.testnet.arc.io/address/0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd), deployed in block 76744471 |
 | Morse publication | Live on Sui testnet, posts and reports on Walrus testnet | publication [`0x05628e6c…16d6aaf`](https://suiscan.xyz/testnet/object/0x05628e6c005196c0c53b74596f5d6d66332942a92f88f7ea83a24b8b216d6aaf) |
 | Demo post `deposit-rules-mxirkhub` | Four revisions, one of each red and green label | [re-read it with no keys](#-see-it-in-one-command) |
-| Backend API | Runs locally (`bun run dev:server`) | [`docs/API.md`](docs/API.md) |
+| Website | Live: landing, dashboard and API | **https://hexus-theta.vercel.app** · [dashboard](https://hexus-theta.vercel.app/dashboard/) · [demo post](https://hexus-theta.vercel.app/dashboard/#/posts/deposit-rules-mxirkhub) |
+| Backend API | Live at `/api/*`, or locally with `bun run dev:server` | [`docs/API.md`](docs/API.md) |
 | End-to-end testnet run | Passing | [`scripts/e2e.ts`](scripts/e2e.ts), receipts [below](#the-demo-post-transaction-by-transaction) |
 | Landing page | Runs locally at `/` | [`site/landing`](site/landing), built by [`scripts/site/reskin.py`](scripts/site/reskin.py) |
 | Dashboard | Runs locally at `/dashboard/` (`bun run build:dashboard`, then `bun run dev:server`) | [`dashboard/`](dashboard) |
@@ -320,7 +321,7 @@ Report deposits are held apart from every fund (`heldDeposits`), so the contract
 | Deposit refund, burn on rejection, duplicate refusal | Real, on testnet | [`scripts/e2e.ts`](scripts/e2e.ts) |
 | Author record and live badge | Real, served by the local API | `GET /api/authors/:address`, `GET /api/badge/:slug.svg` |
 | Dashboard | Real, served by the local API at `/dashboard/` | overview, posts with labelled revisions and the report flow, write, author desk, author records with badges, verify; every write signed in the user's wallet ([`dashboard/`](dashboard)) |
-| Hosted deployment | Not yet | runs locally |
+| Hosted deployment | Real | https://hexus-theta.vercel.app (Vercel; API as one Node function, built by [`scripts/vercel-build.sh`](scripts/vercel-build.sh)) |
 | Mainnet | Not deployed | testnet only |
 | Audit | None | — |
 
@@ -371,6 +372,9 @@ bun --env-file=.env scripts/e2e.ts      # full testnet run, prints every receipt
 Keys live in `.env` (gitignored). Scripts print addresses, never keys.
 
 ## Deployment
+
+The site runs on Vercel: `bash scripts/vercel-build.sh && vercel deploy --prebuilt --prod`. The script bundles the API into one Node function (with the Walrus encoder's `.wasm` beside it) and serves the landing at `/` and the dashboard at `/dashboard/` as static files. Secrets live in the Vercel project's environment variables; set `HEXUS_DATA_DIR=/tmp/hexus` there.
+
 
 ```bash
 cd contracts
@@ -448,7 +452,6 @@ docs/API.md                every route, label and write sequence
 ## Next
 
 - **Keep any post on X.** Tag the Hexus account under a post and it saves the text to Walrus through Morse, then replies with the blob link, so a later edit or deletion can be shown next to the original. Not built: it needs X API access to read mentions.
-- **Hosted deployment** of the server, landing and dashboard.
 
 ## Where the idea comes from
 
