@@ -32,7 +32,7 @@ every revision on Walrus  −  every revision committed on Arc  =  silent edits
 | End-to-end testnet run | Passing | [`scripts/e2e.ts`](scripts/e2e.ts), receipts [below](#the-demo-post-transaction-by-transaction) |
 | Landing page | Runs locally at `/` | [`site/landing`](site/landing), built by [`scripts/site/reskin.py`](scripts/site/reskin.py) |
 | Dashboard | Runs locally at `/dashboard/` (`bun run build:dashboard`, then `bun run dev:server`) | [`dashboard/`](dashboard) |
-| Browser run with real wallet signatures | Passing: write → report → fix and pay, all through the dashboard | [`scripts/ui_e2e.py`](scripts/ui_e2e.py), post [`tenancy-notice-6ad8d5`](https://explorer.testnet.arc.io/address/0xB7dEB83fEF4E09D27B346D3EfC3058A1815b51bd) |
+| Browser run with real wallet signatures | Passing: write → report → fix and pay, all through the dashboard | [`scripts/ui_e2e.py`](scripts/ui_e2e.py), post [`tenancy-notice-6ad8d5`](https://hexus-theta.vercel.app/dashboard/#/posts/tenancy-notice-6ad8d5) (run against the local server; the hosted run is waiting on Walrus testnet writes) |
 
 ## The 20-second pitch
 
@@ -367,6 +367,8 @@ bun --env-file=.env scripts/e2e.ts      # full testnet run, prints every receipt
 | `SUI_PUBLISHER_KEY`, `MORSE_PUBLISHER_CAP_ID` | writing posts | the publisher pays Sui gas and WAL storage |
 | `ARC_DEPLOYER_KEY` | deploying, funding test wallets | never used by the server |
 | `WALRUS_EPOCHS` | writing | storage length; testnet epochs are about a day |
+| `HEXUS_UNLISTED` | optional | comma-separated post addresses hidden from lists (test runs); their pages stay readable, `GET /api/posts?all=1` shows them |
+| `HEXUS_DATA_DIR` | hosted | cache dir for Walrus bytes; `/tmp/hexus` on Vercel, `./data` by default |
 | `ARC_RPC_URL`, `PORT` | optional | defaults: `https://rpc.testnet.arc.io`, `8787` |
 
 Keys live in `.env` (gitignored). Scripts print addresses, never keys.
@@ -413,7 +415,9 @@ shared/
   hexus.ts                 canonical bytes, hashes, classify(), diff: used by server, scripts and browser
   abi.ts                   generated from the forge build
 server/
-  index.ts                 HTTP API: reads, sign-then-post writes, authors, badge
+  app.ts                   HTTP API: reads, sign-then-post writes, authors, badge
+  index.ts                 local server: the API plus the landing at / and the dashboard at /dashboard/
+  vercel.ts                the same API as one Vercel Node function
   post.ts                  the labelled post view, built from both chains
   arc.ts                   Arc logs, receipts, contract reads
   morse.ts                 Morse entries and revisions, Walrus reads and uploads
@@ -422,11 +426,18 @@ scripts/
   verify.ts                keyless re-read of any post
   e2e.ts                   full testnet run with receipts
   setup-morse.ts           SUI → WAL swap, publication + collections
+  extend-storage.ts        renew Walrus storage for listed posts and reports
+  ui_e2e.py · ui-signer.ts browser run with real wallet signatures
+  vercel-build.sh          Vercel build output (static site + API function)
+  site/                    landing: reskin.py, make_art.py, capture.py
   gen-keys.ts · gen-abi.ts
 dashboard/
   src/pages/               overview, posts, write, desk, authors, verify
   src/lib/wallet.ts        EIP-6963 wallets, simulate-then-send, refusals in plain words
   src/lib/api.ts           typed API client and store
+site/
+  landing/                 built landing page, served at /
+  art/                     generated pictures (mark, revision cards, dashboard captures)
 docs/API.md                every route, label and write sequence
 ```
 

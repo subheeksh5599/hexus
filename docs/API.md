@@ -1,6 +1,6 @@
 # Hexus API
 
-Base URL: the Hexus server (`bun run dev:server`, port 8787). All bodies are JSON.
+Base URL: https://hexus-theta.vercel.app, or a local server (`bun run dev:server`, port 8787). All bodies are JSON.
 Every write needs an Arc transaction first. The browser signs it with the user's own wallet,
 then sends the tx hash here. The server checks the transaction on Arc. Only then does it write to
 Walrus through Morse. The server never signs on Arc.
@@ -21,7 +21,7 @@ ABI: `shared/abi.ts`. Hash helpers: `shared/hexus.ts`. Use them in the browser s
 | `GET /api/authors/:address` | `{ address, posts: [{ slug, title, fund, checks, ownFixes, dodged, silent, openReports, rejected }], total, paidToWallets, usdcPaid }` |
 | `GET /api/badge/:slug.svg` | embeddable SVG, e.g. "hexus · 1 check paid · no silent edits". Green when clean, red when there are dodged or silent edits, grey when the post is not backed. Use `<img src=…>` on any site. |
 
-`/api/posts` also lists Morse entries that are not backed on the current contract (`backed: false`), such as posts from older test deployments. Hide them in lists.
+`/api/posts` hides addresses listed in `HEXUS_UNLISTED` (test runs; add `?all=1` to include them). It also lists Morse entries that are not backed on the current contract (`backed: false`), such as posts from older test deployments. Hide them in lists.
 
 `GET /api/posts/:slug`:
 
@@ -97,5 +97,5 @@ again with the same `arcTx`. `pending` on the post lists the commitments that ar
 Non-2xx responses are `{ "error": "plain sentence" }`. 400 means bad input, 403 means not the
 author, 404 means unknown, 409 means the Arc record disagrees with the text, and 502 means an
 upstream failure. In the browser, call `simulateContract` before sending: it decodes contract
-errors (`NotAuthor`, `FundEmpty`, `ReportNotOpen`, `WrongDeposit`, `AlreadyReported`, …) before the wallet opens. `web/src/wallet.ts`
+errors (`NotAuthor`, `FundEmpty`, `ReportNotOpen`, `WrongDeposit`, `AlreadyReported`, …) before the wallet opens. `dashboard/src/lib/wallet.ts`
 already does this and maps them to sentences.
