@@ -8,7 +8,9 @@ and pays (Desk) -> the post page shows revision 1 as paid. Exits non-zero on any
 import json, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:8787/dashboard/"
+import os
+ORIGIN = os.environ.get("HEXUS_URL", "http://localhost:8787").rstrip("/")
+BASE = ORIGIN + "/dashboard/"
 SIGNER = "http://127.0.0.1:8799"
 SHOTS = "/Users/subheeksh/.hermes/cache/scratch/hexus-ui-e2e"
 slug = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--pay" else f"tenancy-notice-{int(time.time()) % 10**7:x}"
@@ -57,7 +59,7 @@ with sync_playwright() as p:
         page.wait_for_function("!document.body.innerText.includes('Connect wallet')", timeout=20000)
 
     def go(route):
-        page.goto("http://localhost:8787/")
+        page.goto(ORIGIN + "/")
         page.goto(BASE + route)
         page.wait_for_load_state("networkidle")
 
@@ -99,7 +101,7 @@ with sync_playwright() as p:
     page.screenshot(path=f"{SHOTS}/3-editor.png")
     page.get_by_role("button", name="USDC and publish").click()
     for _ in range(80):
-        v = json.load(urllib.request.urlopen(f"http://localhost:8787/api/posts/{slug}"))
+        v = json.load(urllib.request.urlopen(f"{ORIGIN}/api/posts/{slug}"))
         if len(v["revisions"]) >= 2: break
         page.wait_for_timeout(3000)
     else:
@@ -114,7 +116,7 @@ with sync_playwright() as p:
     page.screenshot(path=f"{SHOTS}/4-post.png", full_page=False)
     b.close()
 
-view = json.load(urllib.request.urlopen(f"http://localhost:8787/api/posts/{slug}"))
+view = json.load(urllib.request.urlopen(f"{ORIGIN}/api/posts/{slug}"))
 labels = [x["label"] for x in view["revisions"]]
 print("labels", labels, "reports", [(x["reportId"], x["status"]) for x in view["reports"]])
 bad = [e for e in errors if "favicon" not in e]
